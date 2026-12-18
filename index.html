@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scanare Bon / Factură (GitHub OCR)</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+    .card { border: 1px solid #ddd; border-radius: 10px; padding: 16px; }
+    button { margin-top: 12px; padding: 10px 14px; border: 0; border-radius: 8px; background: #1a73e8; color: #fff; cursor: pointer; }
+    button.secondary { background: #0f9d58; margin-left: 8px; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    img { max-width: 100%; margin-top: 12px; border-radius: 8px; display: none; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+    th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+    pre { background: #f5f5f5; padding: 10px; border-radius: 8px; font-size: 12px; white-space: pre-wrap; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Scanare Bon / Factură (GitHub Pages - OCR Gratuit)</h2>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" />
+    <img id="preview" alt="Preview" />
+    <div>
+      <button id="scanBtn" onclick="scanImage()">Rulează OCR (ro)</button>
+      <button id="csvBtn" class="secondary" onclick="downloadCSV()" disabled>Descarcă CSV pentru Sheets</button>
+    </div>
+    <pre id="status">Alege sau fotografiază un bon.</pre>
+    <table id="tbl" style="display:none;">
+      <thead>
+        <tr>
+          <th>Firma</th><th>Produs</th><th>Cantitate_Kg</th><th>UM</th><th>Pret_Unitar</th><th>Valoare_Totala</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <script>
+    let parsedRows = [];
+    const input = document.getElementById("cameraInput");
+    const preview = document.getElementById("preview");
+    const statusEl = document.getElementById("status");
+    const csvBtn = document.getElementById("csvBtn");
+
+    input.addEventListener("change", () => {
+      const f = input.files[0];
+      if (!f) return;
+      preview.src = URL.createObjectURL(f);
+      preview.style.display = "block";
+    });
+
+    function parseLines(text, firmaFallback) {
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const firma = lines[0] ? lines[0].slice(0, 80) : firmaFallback;
+      const out = [];
+      for (const line of lines) {
+        if (/^(bon fiscal|factura|cui|cif|nr\.|data|total|tva|numerar|card|rest|casa)/i.test(line)) continue;
+        const prices = line.match(/\d+[.,]\d{2}/g);
+        if (!prices) continue;
+        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|buc|l|ml|cutie|set)\b/i);
+        const total = parseFloat(prices[prices.length - 1].replace(",", "."));
+        const unit = prices.length >= 2 ? parseFloat(prices[prices.length - 2].replace(",", ".")) : "";
+        const qty = qtyMatch ? parseFloat(qtyMatch[1].replace(",", ".")) : "";
+        const um = qtyMatch ? qtyMatch[2].toLowerCase() : "";
+        const produs = line
+          .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|buc|l|ml|cutie|set)\b/gi, "")
+          .replace(/\d+[.,]\d{2}/g, "")
+          .replace(/[xX*=:-]+/g, " ")
+          .replace(/\s{2,}/g, " ")
+          .trim();
+        if (produs.length >= 2) out.push({ firma, produs, qty, um, unit, total });
+      }
+      return out;
+    }
+
+    async function scanImage() {
+      const file = input.files[0];
+      if (!file) return alert("Selectează o poză.");
+      const btn = document.getElementById("scanBtn");
+      btn.disabled = true;
+      statusEl.textContent = "Se descarcă/rulează Tesseract OCR (ron)...";
+      try {
+        const { data } = await Tesseract.recognize(file, "ron", {
+          logger: m => {
+            if (m.status === "recognizing text") {
+              statusEl.textContent = `OCR: ${Math.round(m.progress * 100)}%`;
+            }
+          }
+        });
+        parsedRows = parseLines(data.text || "", file.name);
+        renderTable(parsedRows);
+        csvBtn.disabled = parsedRows.length === 0;
+        statusEl.textContent = `Gata. Rânduri detectate: ${parsedRows.length}`;
+      } catch (e) {
+        statusEl.textContent = "Eroare OCR: " + e.message;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function renderTable(rows) {
+      const tbl = document.getElementById("tbl");
+      const tbody = tbl.querySelector("tbody");
+      tbody.innerHTML = rows.map(r =>
+        `<tr><td>${esc(r.firma)}</td><td>${esc(r.produs)}</td><td>${r.qty ?? ""}</td><td>${esc(r.um)}</td><td>${r.unit ?? ""}</td><td>${r.total ?? ""}</td></tr>`
+      ).join("");
+      tbl.style.display = rows.length ? "table" : "none";
+    }
+
+    function downloadCSV() {
+      const header = ["Firma","Produs","Cantitate_Kg","UM","Pret_Unitar","Valoare_Totala"];
+      const lines = [header.join(",")].concat(
+        parsedRows.map(r => [r.firma, r.produs, r.qty ?? "", r.um, r.unit ?? "", r.total ?? ""]
+          .map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      );
+      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "bon_export.csv";
+      a.click();
+    }
+
+    function esc(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+  </script>
+</body>
+</html>
