@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Scanare Factură -> Sheets</title>
+  <title>Scanare Factură (RO) -> Google Sheets</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    :root { --bg: #f1f5f9; --card: #fff; --border: #cbd5e1; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
+    :root { --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); }
-    .app { max-width: 960px; margin: 0 auto; padding: 12px; }
+    .app { max-width: 1080px; margin: 0 auto; padding: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 18px; }
-    details summary { cursor: pointer; font-size: 13px; color: #475569; font-weight: 600; }
-    .cfg { margin-top: 8px; display: grid; gap: 8px; }
+    details summary { cursor: pointer; font-size: 13px; color: #475569; font-weight: 700; }
+    .cfg { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
     input, textarea {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; background: #fff;
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff;
     }
-    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
     .meta-grid label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
     .hero-btn {
       width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--primary);
@@ -39,9 +39,9 @@
     .cam-modal.open { display: flex; }
     .cam-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: cover; }
-    .cam-frame { position: absolute; inset: 18px 14px; border: 2px solid rgba(255,255,255,.8); border-radius: 14px; pointer-events: none; }
-    .cam-bar { background: rgba(15,23,42,.94); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center; }
-    .cam-bar button { flex: 1; max-width: 220px; padding: 13px; font-size: 15px; }
+    .cam-frame { position: absolute; inset: 18px 14px; border: 2px solid rgba(255,255,255,.82); border-radius: 14px; pointer-events: none; }
+    .cam-bar { background: rgba(15,23,42,.95); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center; }
+    .cam-bar button { flex: 1; max-width: 240px; padding: 13px; font-size: 15px; }
 
     .preview-box { margin-top: 12px; display: none; }
     .preview-box img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 12px; background: #0f172a; }
@@ -51,12 +51,12 @@
     .status.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 780px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1020px; }
     th, td { border: 1px solid var(--border); padding: 5px; }
     th { background: #f8fafc; text-align: left; }
     td input { padding: 5px 6px; font-size: 12px; border-radius: 6px; }
     .raw-box { margin-top: 12px; display: none; }
-    .raw-box textarea { min-height: 140px; font-size: 12px; font-family: ui-monospace, monospace; }
+    .raw-box textarea { min-height: 150px; font-size: 12px; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
@@ -67,7 +67,7 @@
         <details id="cfgDetails">
           <summary>Setări Sheets</summary>
           <div class="cfg">
-            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbygz99eeNx4CCZBzSjomsKkHsC8Hf7IteFbAQiQTdZzX5-j1r7XGkoUEB6j9NDMakg6/exec" />
+            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzCn9BF2cS_cyCVa1w4hZrhMwWAA5C6BrvStVr0xGDsFZggd8Njj_zQ5jl0sbd8qHeI/exec" />
             <input id="sheetName" type="text" value="Facturi" placeholder="Nume foaie" />
           </div>
         </details>
@@ -90,39 +90,34 @@
         </div>
       </div>
 
-      <div id="status" class="status">Fă poza facturii, apasă OK, apoi Scanează. Poți corecta câmpurile înainte de trimitere.</div>
+      <div id="status" class="status">Fă poza facturii, apasă OK, apoi Scanează. Verifică câmpurile și trimite în Sheets.</div>
 
       <div class="meta-grid">
-        <div>
-          <label for="furnizor">Furnizor (trimite)</label>
-          <input id="furnizor" type="text" placeholder="ex: SC Exemplu SRL" />
-        </div>
-        <div>
-          <label for="client">Client (primește)</label>
-          <input id="client" type="text" placeholder="ex: SC Cumparator SRL" />
-        </div>
-        <div>
-          <label for="nrFactura">Număr factură</label>
-          <input id="nrFactura" type="text" placeholder="ex: RO123456" />
-        </div>
-        <div>
-          <label for="dataFactura">Data facturii</label>
-          <input id="dataFactura" type="text" placeholder="ex: 19.12.2026" />
-        </div>
+        <div><label for="furnizor">Furnizor</label><input id="furnizor" type="text" /></div>
+        <div><label for="cifFurnizor">CIF Furnizor</label><input id="cifFurnizor" type="text" /></div>
+        <div><label for="client">Client</label><input id="client" type="text" /></div>
+        <div><label for="cifClient">CIF Client</label><input id="cifClient" type="text" /></div>
+        <div><label for="nrFactura">Număr factură</label><input id="nrFactura" type="text" /></div>
+        <div><label for="dataFactura">Data facturii</label><input id="dataFactura" type="text" /></div>
+        <div><label for="scadentLa">Scadent la (plată)</label><input id="scadentLa" type="text" /></div>
+        <div><label for="moneda">Moneda</label><input id="moneda" type="text" value="RON" /></div>
+        <div><label for="totalFactura">Total factură</label><input id="totalFactura" type="text" /></div>
       </div>
 
       <div class="table-wrap">
         <table id="tbl">
           <thead>
             <tr>
+              <th>Nr.</th>
               <th>Produs</th>
-              <th>Cant</th>
               <th>UM</th>
+              <th>Cant</th>
               <th>Preț</th>
-              <th>Total</th>
+              <th>Valoare</th>
+              <th>TVA</th>
               <th>Lot/Serie</th>
-              <th>Prod (data)</th>
-              <th>Exp (data)</th>
+              <th>Prod</th>
+              <th>Exp</th>
               <th></th>
             </tr>
           </thead>
@@ -163,17 +158,22 @@
   <canvas id="workCanvas" style="display:none;"></canvas>
 
   <script>
-    const KEY_URL = "ro_inv_url_v1";
-    const KEY_SHEET = "ro_inv_sheet_v1";
-    const state = { stream: null, tempBlob: null, file: null, items: [] };
+    const KEY_URL = "ro_inv_url_v2";
+    const KEY_SHEET = "ro_inv_sheet_v2";
+    const state = { stream: null, tempBlob: null, file: null };
 
     const el = {
       sheetUrl: document.getElementById("sheetUrl"),
       sheetName: document.getElementById("sheetName"),
       furnizor: document.getElementById("furnizor"),
+      cifFurnizor: document.getElementById("cifFurnizor"),
       client: document.getElementById("client"),
+      cifClient: document.getElementById("cifClient"),
       nrFactura: document.getElementById("nrFactura"),
       dataFactura: document.getElementById("dataFactura"),
+      scadentLa: document.getElementById("scadentLa"),
+      moneda: document.getElementById("moneda"),
+      totalFactura: document.getElementById("totalFactura"),
       camModal: document.getElementById("camModal"),
       camVideo: document.getElementById("camVideo"),
       camShot: document.getElementById("camShot"),
@@ -199,7 +199,7 @@
       if (!u) document.getElementById("cfgDetails").open = true;
       el.sheetUrl.addEventListener("input", () => localStorage.setItem(KEY_URL, el.sheetUrl.value.trim()));
       el.sheetName.addEventListener("input", () => localStorage.setItem(KEY_SHEET, el.sheetName.value.trim()));
-      addEmptyRow();
+      renderRows([emptyItem(1)]);
     })();
 
     function setStatus(msg, type = "") {
@@ -296,101 +296,95 @@
       return new Promise((res) => el.workCanvas.toBlob(res, "image/jpeg", 0.92));
     }
 
-    function parseInvoiceText(text) {
-      const lines = (text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const joined = lines.join("\n");
+    function cleanNum(s) {
+      return (s || "").replace(/\s+/g, "").replace(",", ".");
+    }
 
-      let furnizor = "";
-      let client = "";
-      let nrFactura = "";
-      let dataFactura = "";
+    function parseRomanianInvoiceSmart(text) {
+      const lines = (text || "").split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const full = lines.join("\n");
 
-      // شماره فاکتور
-      const nrMatch = joined.match(/(?:factur[aă]|nr\.?\s*fact\.?|serie\s*\/?\s*nr\.?|invoice\s*(?:no|#)?)\s*[:\-]?\s*([A-Z0-9\-\/]{3,25})/i);
-      if (nrMatch) nrFactura = nrMatch[1];
+      const nrFactura = (full.match(/\bNumar\s*[:\-]?\s*([A-Z0-9\-\/]+)/i) || [])[1] || "";
+      const dataFactura = (full.match(/\bData\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i) || [])[1] || "";
+      const scadentLa = (full.match(/\bScadent(?:\s+la)?\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i) || [])[1] || "";
+      const moneda = ((full.match(/\bMoneda\s*[:\-]?\s*([A-Z]{3})\b/i) || [])[1] || "RON").toUpperCase();
 
-      // تاریخ فاکتور
-      const dtMatch = joined.match(/(?:data(?:\s+facturii)?|date)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i)
-        || joined.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\b/);
-      if (dtMatch) dataFactura = dtMatch[1];
+      const srlMatches = [...full.matchAll(/\b([A-Z0-9 .&-]{3,65}?\bS\.?R\.?L\.?)\b/gi)].map(m => m[1].trim());
+      const furnizor = srlMatches[0] || "";
+      const client = srlMatches[1] || "";
 
-      // شرکت‌ها (SRL / SA / PFA / II)
-      const companies = [];
-      for (const l of lines) {
-        if (/\b(S\.?R\.?L\.?|S\.?A\.?|P\.?F\.?A\.?|I\.?I\.?|COMPANY|LTD)\b/i.test(l) && l.length < 90) {
-          companies.push(l.replace(/^(furnizor|vanzator|client|cumparator)\s*[:\-]?\s*/i, "").trim());
-        }
-      }
-      const furnLabel = joined.match(/(?:furnizor|v[âa]nz[ăa]tor|expeditor)\s*[:\-]?\s*([^\n]{3,80})/i);
-      const cliLabel = joined.match(/(?:client|cump[ăa]r[ăa]tor|destinatar)\s*[:\-]?\s*([^\n]{3,80})/i);
-      furnizor = (furnLabel ? furnLabel[1] : companies[0] || lines[0] || "").trim();
-      client = (cliLabel ? cliLabel[1] : companies[1] || "").trim();
+      const cifMatches = [...full.matchAll(/\bCIF\s*(RO\d+|\d+)\b/gi)].map(m => m[1]);
+      const cifFurnizor = cifMatches[0] || "";
+      const cifClient = cifMatches[1] || "";
 
-      // اقلام + Lot / Prod / Exp
+      const totalMatch = full.match(/\bTotal\b[\s\S]{0,60}?(\d[\d\s]*[.,]\d{2})\s*$/m)
+        || [...full.matchAll(/\b(\d\s+\d{3}[.,]\d{2})\b/g)].slice(-1)[0];
+      const totalFactura = totalMatch ? cleanNum(totalMatch[1] || totalMatch[0]) : "";
+
+      const tvaMatch = full.match(/\bTVA\s*\d*%?\s*[:\-]?\s*(\d[\d\s]*[.,]\d{2})/i);
+      const tvaVal = tvaMatch ? cleanNum(tvaMatch[1]) : "";
+
       const items = [];
+      const umRe = /\b(BUC|KG|G|L|ML|SET|CUT|BAX|PAL)\b/i;
+      const dateRe = /\b(\d{2}[./-]\d{2}[./-]\d{4})\b/g;
+
       let current = null;
-      const dateRe = /\b(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})\b/g;
+      for (let i = 0; i < lines.length; i++) {
+        const l = lines[i];
 
-      for (const l of lines) {
-        const lotMatch = l.match(/(?:lot|serie|batch|sn)\s*[:#\-]?\s*([A-Z0-9\-_\/]{2,24})/i);
-        const expMatch = l.match(/(?:exp|expir[ăa]|valabil(?:\s+p[âa]n[ăa])?|bb|best\s*before)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i);
-        const prodMatch = l.match(/(?:prod|fab|fabricat|mfg|data\s*prod)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i);
-
-        if ((lotMatch || expMatch || prodMatch) && current) {
-          if (lotMatch) current.lot = lotMatch[1];
-          if (expMatch) current.exp = expMatch[1];
-          if (prodMatch) current.prod = prodMatch[1];
+        const lotM = l.match(/(?:lot|serie|batch|sn)\s*[:#\-]?\s*([A-Z0-9\-_\/]{2,24})/i);
+        const expM = l.match(/(?:exp|expir[ăa]|valabil|bb)\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
+        const prodM = l.match(/(?:prod|fab|fabricat|mfg)\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
+        if ((lotM || expM || prodM) && current) {
+          if (lotM) current.lot = lotM[1];
+          if (expM) current.exp = expM[1];
+          if (prodM) current.prod = prodM[1];
           continue;
         }
 
-        if (/^(total|subtotal|tva|baza|de\s+plata|delegat|semnatura|iban|banca|cui|cif|reg\.?\s*com)/i.test(l)) continue;
+        if (/^(FACTURA|Numar|Data|Furnizor|Client|CIF|RC|Capital|Telefon|Banca|IBAN|Nr\.\s*crt\.|Moneda|Total|TVA|BUCURESTI|POPESTI)/i.test(l)) {
+          continue;
+        }
 
-        const nums = l.match(/\d+(?:[.,]\d{1,4})?/g);
-        const hasText = /[a-zăâîșț]{2,}/i.test(l);
-        if (hasText && nums && nums.length >= 2) {
-          const qtyMatch = l.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|palet| bax|bax)\b/i);
-          const total = nums[nums.length - 1];
-          const pret = nums.length >= 3 ? nums[nums.length - 2] : "";
-          const cant = qtyMatch ? qtyMatch[1] : (nums.length >= 2 ? nums[0] : "");
-          const um = qtyMatch ? qtyMatch[2].trim().toLowerCase() : "buc";
-          const datesInLine = [...l.matchAll(dateRe)].map(m => m[1]);
+        const next1 = lines[i + 1] || "";
+        const next2 = lines[i + 2] || "";
+        const isProd = /[A-Z0-9]{4,}/i.test(l) && !/\bS\.?R\.?L\.?\b/i.test(l) && (umRe.test(next1) || umRe.test(next2) || /\b\d+[.,]\d{3}\b/.test(full));
 
-          const produs = l
-            .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|palet|bax)\b/gi, "")
-            .replace(/\d+(?:[.,]\d{1,4})?/g, "")
-            .replace(/[|]+/g, " ")
-            .replace(/\s{2,}/g, " ")
-            .trim();
+        if (isProd && items.length === 0) {
+          const cant = cleanNum((full.match(/\b(\d+[.,]\d{3})\b/) || [])[1] || "");
+          const pret = cleanNum((full.match(/\b(\d+[.,]\d{4})\b/) || [])[1] || "");
+          const um = ((full.match(umRe) || [])[1] || "BUC").toUpperCase();
+          const valM = full.match(/\bValoare\b[\s\S]{0,45}?(\d[\d\s]*[.,]\d{2})/i) || full.match(/\b(\d\s+\d{3}[.,]\d{2})\b/);
+          const valoare = valM ? cleanNum(valM[1]) : "";
+          const dates = [...l.matchAll(dateRe)].map(m => m[1]);
 
-          if (produs.length >= 2) {
-            current = {
-              produs: produs.slice(0, 140),
-              cant,
-              um,
-              pret,
-              total,
-              lot: lotMatch ? lotMatch[1] : "",
-              prod: prodMatch ? prodMatch[1] : (datesInLine[0] || ""),
-              exp: expMatch ? expMatch[1] : (datesInLine[1] || "")
-            };
-            items.push(current);
-          }
+          current = {
+            nr_crt: String(items.length + 1),
+            produs: l.replace(/^1\s+/, "").trim(),
+            um,
+            cant,
+            pret,
+            valoare,
+            tva: tvaVal,
+            lot: lotM ? lotM[1] : "",
+            prod: prodM ? prodM[1] : (dates[0] || ""),
+            exp: expM ? expM[1] : (dates[1] || "")
+          };
+          items.push(current);
         }
       }
 
-      return { furnizor, client, nrFactura, dataFactura, items };
+      return { furnizor, cifFurnizor, client, cifClient, nrFactura, dataFactura, scadentLa, moneda, totalFactura, items };
     }
 
     async function processCurrentImage() {
       if (!state.file) return;
       el.scanBtn.disabled = true;
       try {
-        setStatus("Se rulează OCR (ron) pe factură...");
+        setStatus("Se rulează OCR (ron)...");
         const blob = await enhanceForInvoice(state.file);
         const { data } = await Tesseract.recognize(blob, "ron", {
-          logger: m => {
-            if (m.status === "recognizing text") setStatus("OCR: " + Math.round(m.progress * 100) + "%");
-          }
+          logger: m => { if (m.status === "recognizing text") setStatus("OCR: " + Math.round(m.progress * 100) + "%"); }
         });
         const text = data.text || "";
         el.rawText.value = text;
@@ -404,24 +398,29 @@
     }
 
     function applyParsed(text) {
-      const p = parseInvoiceText(text);
+      const p = parseRomanianInvoiceSmart(text);
       if (p.furnizor) el.furnizor.value = p.furnizor;
+      if (p.cifFurnizor) el.cifFurnizor.value = p.cifFurnizor;
       if (p.client) el.client.value = p.client;
+      if (p.cifClient) el.cifClient.value = p.cifClient;
       if (p.nrFactura) el.nrFactura.value = p.nrFactura;
       if (p.dataFactura) el.dataFactura.value = p.dataFactura;
-      renderRows(p.items.length ? p.items : [emptyItem()]);
-      setStatus("Extras: " + p.items.length + " produse. Verifică și apasă «Trimite în Sheets».", p.items.length ? "ok" : "");
+      if (p.scadentLa) el.scadentLa.value = p.scadentLa;
+      if (p.moneda) el.moneda.value = p.moneda;
+      if (p.totalFactura) el.totalFactura.value = p.totalFactura;
+      renderRows(p.items.length ? p.items : [emptyItem(1)]);
+      setStatus("Extras: " + p.items.length + " produse.", p.items.length ? "ok" : "");
     }
 
     function reparseFromRaw() { applyParsed(el.rawText.value || ""); }
 
-    function emptyItem() {
-      return { produs: "", cant: "", um: "", pret: "", total: "", lot: "", prod: "", exp: "" };
+    function emptyItem(nr) {
+      return { nr_crt: String(nr || ""), produs: "", um: "", cant: "", pret: "", valoare: "", tva: "", lot: "", prod: "", exp: "" };
     }
 
     function addEmptyRow() {
       const rows = readRowsFromTable();
-      rows.push(emptyItem());
+      rows.push(emptyItem(rows.length + 1));
       renderRows(rows);
     }
 
@@ -430,11 +429,13 @@
       rows.forEach((r, idx) => {
         const tr = document.createElement("tr");
         tr.innerHTML =
+          `<td><input data-k="nr_crt" value="${esc(r.nr_crt)}" style="width:45px"></td>` +
           `<td><input data-k="produs" value="${esc(r.produs)}"></td>` +
-          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:65px"></td>` +
           `<td><input data-k="um" value="${esc(r.um)}" style="width:55px"></td>` +
-          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:70px"></td>` +
-          `<td><input data-k="total" value="${esc(r.total)}" style="width:75px"></td>` +
+          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:70px"></td>` +
+          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:75px"></td>` +
+          `<td><input data-k="valoare" value="${esc(r.valoare)}" style="width:80px"></td>` +
+          `<td><input data-k="tva" value="${esc(r.tva)}" style="width:70px"></td>` +
           `<td><input data-k="lot" value="${esc(r.lot)}" style="width:85px"></td>` +
           `<td><input data-k="prod" value="${esc(r.prod)}" style="width:88px"></td>` +
           `<td><input data-k="exp" value="${esc(r.exp)}" style="width:88px"></td>` +
@@ -446,29 +447,30 @@
     function removeRow(idx) {
       const rows = readRowsFromTable();
       rows.splice(idx, 1);
-      renderRows(rows.length ? rows : [emptyItem()]);
+      renderRows(rows.length ? rows : [emptyItem(1)]);
     }
 
     function readRowsFromTable() {
       return [...el.tbody.querySelectorAll("tr")].map(tr => {
-        const get = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
-        return {
-          produs: get("produs"), cant: get("cant"), um: get("um"),
-          pret: get("pret"), total: get("total"), lot: get("lot"),
-          prod: get("prod"), exp: get("exp")
-        };
+        const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
+        return { nr_crt: g("nr_crt"), produs: g("produs"), um: g("um"), cant: g("cant"), pret: g("pret"), valoare: g("valoare"), tva: g("tva"), lot: g("lot"), prod: g("prod"), exp: g("exp") };
       });
     }
 
     function buildPayloadRows() {
       const meta = {
         furnizor: el.furnizor.value.trim(),
+        cif_furnizor: el.cifFurnizor.value.trim(),
         client: el.client.value.trim(),
+        cif_client: el.cifClient.value.trim(),
         nr_factura: el.nrFactura.value.trim(),
-        data_factura: el.dataFactura.value.trim()
+        data_factura: el.dataFactura.value.trim(),
+        scadent_la: el.scadentLa.value.trim(),
+        moneda: (el.moneda.value || "RON").trim(),
+        total_factura: el.totalFactura.value.trim()
       };
-      const items = readRowsFromTable().filter(r => r.produs || r.total || r.cant);
-      return (items.length ? items : [emptyItem()]).map(it => ({ ...meta, ...it }));
+      const items = readRowsFromTable().filter(r => r.produs || r.valoare || r.cant);
+      return (items.length ? items : [emptyItem(1)]).map(it => ({ ...meta, ...it }));
     }
 
     async function sendToSheets() {
@@ -497,14 +499,14 @@
 
     function downloadCSV() {
       const rows = buildPayloadRows();
-      const cols = ["furnizor","client","nr_factura","data_factura","produs","cant","um","pret","total","lot","prod","exp"];
+      const cols = ["furnizor","cif_furnizor","client","cif_client","nr_factura","data_factura","scadent_la","moneda","nr_crt","produs","um","cant","pret","valoare","tva","total_factura","lot","prod","exp"];
       const lines = [cols.join(",")].concat(
         rows.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(","))
       );
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "facturi.csv";
+      a.download = "facturi_ro.csv";
       a.click();
     }
 
@@ -515,8 +517,9 @@
       el.previewBox.style.display = "none";
       el.rawBox.style.display = "none";
       el.rawText.value = "";
-      el.furnizor.value = el.client.value = el.nrFactura.value = el.dataFactura.value = "";
-      renderRows([emptyItem()]);
+      ["furnizor","cifFurnizor","client","cifClient","nrFactura","dataFactura","scadentLa","totalFactura"].forEach(k => el[k].value = "");
+      el.moneda.value = "RON";
+      renderRows([emptyItem(1)]);
       setStatus("Resetat.");
     }
 
