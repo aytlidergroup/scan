@@ -2,125 +2,192 @@
 <html lang="ro">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Scanare Bon -> Google Sheets</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Scanare Bon -> Sheets</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    :root { --bg: #f6f7f9; --card: #fff; --border: #e2e6ec; --primary: #1a73e8; --ok: #0f9d58; }
+    :root { --bg: #0f172a; --card: #ffffff; --border: #e2e8f0; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: #1f2937; padding: 14px; }
-    .wrap { max-width: 720px; margin: 0 auto; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 2px 10px rgba(0,0,0,.04); }
-    h2 { margin: 0 0 12px; font-size: 19px; }
-    .field { margin-top: 10px; }
-    label.lbl { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
-    input[type="text"], input[type="url"] { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
-    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    button, .file-btn {
-      border: 0; border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 600;
-      cursor: pointer; background: var(--primary); color: #fff; display: inline-flex; align-items: center; justify-content: center;
+    body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: #f1f5f9; color: var(--text); }
+    .app { max-width: 720px; margin: 0 auto; padding: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    h1 { margin: 0; font-size: 18px; }
+    details summary { cursor: pointer; font-size: 13px; color: #475569; font-weight: 600; }
+    .cfg { margin-top: 8px; display: grid; gap: 8px; }
+    input[type="url"], input[type="text"], textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff;
     }
-    button.secondary { background: var(--ok); }
-    button.ghost { background: #eef2f7; color: #1f2937; }
-    button:disabled { opacity: .5; cursor: not-allowed; }
+    .hero-btn {
+      width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--primary);
+      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    button, .file-lbl {
+      border: 0; border-radius: 11px; padding: 11px 14px; font-size: 14px; font-weight: 600;
+      cursor: pointer; background: #e2e8f0; color: var(--text); display: inline-flex; align-items: center; justify-content: center;
+    }
+    button.primary { background: var(--primary); color: #fff; flex: 1; }
+    button.ok { background: var(--ok); color: #fff; flex: 1; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
     input[type="file"] { display: none; }
-    video, img { width: 100%; border-radius: 10px; margin-top: 12px; display: none; background: #000; }
-    .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; font-size: 13px; line-height: 1.5; white-space: pre-wrap; }
-    .status.err { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
-    .status.ok { background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0; }
-    .table-wrap { overflow-x: auto; margin-top: 14px; }
+
+    /* نمای تمام‌صفحه دوربین */
+    .cam-modal {
+      position: fixed; inset: 0; background: #000; z-index: 999; display: none; flex-direction: column;
+    }
+    .cam-modal.open { display: flex; }
+    .cam-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: cover; }
+    .cam-frame {
+      position: absolute; inset: 24px 18px; border: 2px solid rgba(255,255,255,.75);
+      border-radius: 16px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,.25);
+    }
+    .cam-bar {
+      background: rgba(15,23,42,.92); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center;
+    }
+    .cam-bar button { flex: 1; max-width: 220px; padding: 13px; font-size: 15px; }
+
+    .preview-box { margin-top: 12px; display: none; }
+    .preview-box img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: #0f172a; }
+
+    .status {
+      margin-top: 12px; padding: 11px 12px; border-radius: 11px; background: #f8fafc;
+      border: 1px solid var(--border); font-size: 13px; line-height: 1.5; white-space: pre-wrap;
+    }
+    .status.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
+    .status.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; display: none; }
     th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
     th { background: #f8fafc; }
+    .raw-box { margin-top: 12px; display: none; }
+    .raw-box textarea { min-height: 120px; font-size: 12px; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
-  <div class="wrap">
+  <div class="app">
     <div class="card">
-      <h2>Scanare Bon / Factură -> Google Sheets</h2>
-
-      <div class="field">
-        <label class="lbl" for="sheetUrl">URL Web App Google Sheets (/exec)</label>
-        <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzJ55HsZb13unnjjhBZkv7NnLIUplhPotKThmDBM5xrW-PRQrYIMu_6NBD9cr0GMc9A/exec" />
+      <div class="top">
+        <h1>Scanare Bon -> Sheets</h1>
+        <details id="cfgDetails">
+          <summary>Setări Sheets</summary>
+          <div class="cfg">
+            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzJ55HsZb13unnjjhBZkv7NnLIUplhPotKThmDBM5xrW-PRQrYIMu_6NBD9cr0GMc9A/exec" />
+            <input id="sheetName" type="text" value="Facturi" placeholder="Nume foaie (ex: Facturi)" />
+          </div>
+        </details>
       </div>
 
-      <div class="field">
-        <label class="lbl" for="sheetName">Nume foaie Google Sheets</label>
-        <input id="sheetName" type="text" value="Facturi" />
-      </div>
+      <button type="button" class="hero-btn" onclick="openCameraModal()">Deschide camera</button>
 
       <div class="row">
-        <button type="button" id="openCamBtn" onclick="startCamera()">Deschide camera</button>
-        <button type="button" id="snapBtn" class="ghost" onclick="takePhoto()" disabled>Fă poză</button>
-        <label class="file-btn ghost" for="fileInput">Alege / Cameră sistem</label>
-        <input id="fileInput" type="file" accept="image/*" capture="environment" />
+        <label class="file-lbl" for="fileInput" style="flex:1;">Alege din galerie</label>
+        <input id="fileInput" type="file" accept="image/*" />
+        <button type="button" onclick="resetAll()">Reset</button>
       </div>
 
-      <video id="video" autoplay playsinline muted></video>
-      <canvas id="canvas" style="display:none;"></canvas>
-      <img id="preview" alt="Previzualizare bon" />
+      <div id="previewBox" class="preview-box">
+        <img id="previewImg" alt="Bon" />
+        <div class="row">
+          <button type="button" class="primary" onclick="openCameraModal()">Refă poza</button>
+          <button type="button" id="scanBtn" class="ok" onclick="processCurrentImage()">Scanează &amp; Extrage</button>
+        </div>
+      </div>
+
+      <div id="status" class="status">Apasă «Deschide camera», fă poza, apasă OK și apoi scanează.</div>
 
       <div class="row">
-        <button type="button" id="scanBtn" onclick="runOCR()" disabled>Rulează OCR (ro)</button>
-        <button type="button" id="sendBtn" class="secondary" onclick="sendToSheets()" disabled>Trimite în Sheets</button>
-        <button type="button" id="csvBtn" class="ghost" onclick="downloadCSV()" disabled>Descarcă CSV</button>
-        <button type="button" class="ghost" onclick="resetAll()">Reset</button>
+        <button type="button" id="sendBtn" class="ok" onclick="sendToSheets()" disabled>Trimite în Sheets</button>
+        <button type="button" id="csvBtn" onclick="downloadCSV()" disabled>CSV</button>
       </div>
-
-      <div id="status" class="status">Pregătit. Pune URL-ul /exec, apoi deschide camera sau alege o poză.</div>
 
       <div class="table-wrap">
         <table id="tbl">
           <thead>
             <tr>
-              <th>Firma</th>
-              <th>Produs</th>
-              <th>Cantitate</th>
-              <th>UM</th>
-              <th>Pret_Unitar</th>
-              <th>Valoare_Totala</th>
+              <th>Firma</th><th>Produs</th><th>Cant</th><th>UM</th><th>Pret</th><th>Total</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
+
+      <div id="rawBox" class="raw-box">
+        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Text OCR (poți edita și re-parsează):</label>
+        <textarea id="rawText"></textarea>
+        <div class="row">
+          <button type="button" onclick="reparseRaw()">Re-parsează textul</button>
+          <button type="button" class="ok" onclick="sendRawAsSingle()">Trimite textul ca notă în Sheets</button>
+        </div>
+      </div>
     </div>
   </div>
 
+  <!-- مودال تمام‌صفحه دوربین -->
+  <div id="camModal" class="cam-modal">
+    <div class="cam-stage">
+      <video id="camVideo" autoplay playsinline muted></video>
+      <img id="camShot" alt="Captură" style="display:none;" />
+      <div id="camFrame" class="cam-frame"></div>
+    </div>
+    <div class="cam-bar" id="barLive">
+      <button type="button" onclick="closeCameraModal()">Închide</button>
+      <button type="button" class="primary" onclick="captureShot()">Fă poză</button>
+    </div>
+    <div class="cam-bar" id="barConfirm" style="display:none;">
+      <button type="button" onclick="retakeShot()">Refă</button>
+      <button type="button" class="ok" onclick="confirmShot()">OK (Folosește)</button>
+    </div>
+  </div>
+
+  <canvas id="workCanvas" style="display:none;"></canvas>
+
   <script>
-    const DEFAULT_WEB_APP_URL = "";
-    const STORAGE_KEY_URL = "bon_sheets_exec_url_v1";
-    const STORAGE_KEY_SHEET = "bon_sheets_name_v1";
-    const state = { stream: null, file: null, rows: [] };
+    const KEY_URL = "ro_bon_url_v2";
+    const KEY_SHEET = "ro_bon_sheet_v2";
+
+    const state = {
+      stream: null,
+      tempBlob: null,
+      file: null,
+      rows: [],
+      firma: ""
+    };
 
     const el = {
       sheetUrl: document.getElementById("sheetUrl"),
       sheetName: document.getElementById("sheetName"),
-      video: document.getElementById("video"),
-      canvas: document.getElementById("canvas"),
-      preview: document.getElementById("preview"),
+      camModal: document.getElementById("camModal"),
+      camVideo: document.getElementById("camVideo"),
+      camShot: document.getElementById("camShot"),
+      camFrame: document.getElementById("camFrame"),
+      barLive: document.getElementById("barLive"),
+      barConfirm: document.getElementById("barConfirm"),
       fileInput: document.getElementById("fileInput"),
-      snapBtn: document.getElementById("snapBtn"),
+      previewBox: document.getElementById("previewBox"),
+      previewImg: document.getElementById("previewImg"),
+      workCanvas: document.getElementById("workCanvas"),
+      status: document.getElementById("status"),
       scanBtn: document.getElementById("scanBtn"),
       sendBtn: document.getElementById("sendBtn"),
       csvBtn: document.getElementById("csvBtn"),
-      status: document.getElementById("status"),
       tbl: document.getElementById("tbl"),
-      tbody: document.querySelector("#tbl tbody")
+      tbody: document.querySelector("#tbl tbody"),
+      rawBox: document.getElementById("rawBox"),
+      rawText: document.getElementById("rawText")
     };
 
-    (function initSavedFields() {
-      const savedUrl = localStorage.getItem(STORAGE_KEY_URL) || DEFAULT_WEB_APP_URL;
-      const savedSheet = localStorage.getItem(STORAGE_KEY_SHEET);
-      if (savedUrl) el.sheetUrl.value = savedUrl;
-      if (savedSheet) el.sheetName.value = savedSheet;
+    (function init() {
+      const u = localStorage.getItem(KEY_URL);
+      const s = localStorage.getItem(KEY_SHEET);
+      if (u) el.sheetUrl.value = u;
+      if (s) el.sheetName.value = s;
+      if (!u) document.getElementById("cfgDetails").open = true;
 
-      el.sheetUrl.addEventListener("input", () => {
-        localStorage.setItem(STORAGE_KEY_URL, el.sheetUrl.value.trim());
-      });
-      el.sheetName.addEventListener("input", () => {
-        localStorage.setItem(STORAGE_KEY_SHEET, el.sheetName.value.trim());
-      });
+      el.sheetUrl.addEventListener("input", () => localStorage.setItem(KEY_URL, el.sheetUrl.value.trim()));
+      el.sheetName.addEventListener("input", () => localStorage.setItem(KEY_SHEET, el.sheetName.value.trim()));
     })();
 
     function setStatus(msg, type = "") {
@@ -128,97 +195,141 @@
       el.status.className = "status" + (type ? " " + type : "");
     }
 
-    function stopCamera() {
+    async function openCameraModal() {
+      state.tempBlob = null;
+      el.camShot.style.display = "none";
+      el.camVideo.style.display = "block";
+      el.camFrame.style.display = "block";
+      el.barLive.style.display = "flex";
+      el.barConfirm.style.display = "none";
+      el.camModal.classList.add("open");
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        closeCameraModal();
+        setStatus("Camera live nu este disponibilă. Alege o poză din galerie.", "err");
+        el.fileInput.click();
+        return;
+      }
+
+      try {
+        state.stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false
+        });
+        el.camVideo.srcObject = state.stream;
+      } catch (err) {
+        closeCameraModal();
+        setStatus("Nu s-a putut deschide camera (" + err.message + "). Poți alege din galerie.", "err");
+        el.fileInput.click();
+      }
+    }
+
+    function stopStream() {
       if (state.stream) {
         state.stream.getTracks().forEach(t => t.stop());
         state.stream = null;
       }
-      el.video.style.display = "none";
-      el.snapBtn.disabled = true;
     }
 
-    async function startCamera() {
-      stopCamera();
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        setStatus("Camera directă nu este suportată. Folosește «Alege / Cameră sistem».", "err");
-        el.fileInput.click();
-        return;
-      }
-      try {
-        setStatus("Se pornește camera...");
-        state.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
-          audio: false
-        });
-        el.video.srcObject = state.stream;
-        el.video.style.display = "block";
-        el.snapBtn.disabled = false;
-        setStatus("Camera este activă. Apasă «Fă poză».");
-      } catch (err) {
-        setStatus("Camera directă blocată (" + err.message + "). Folosește «Alege / Cameră sistem».", "err");
-      }
+    function closeCameraModal() {
+      stopStream();
+      el.camModal.classList.remove("open");
     }
 
-    function takePhoto() {
-      if (!state.stream || !el.video.videoWidth) return;
-      el.canvas.width = el.video.videoWidth;
-      el.canvas.height = el.video.videoHeight;
-      el.canvas.getContext("2d").drawImage(el.video, 0, 0);
-      el.canvas.toBlob((blob) => {
-        if (!blob) return setStatus("Eroare la captare.", "err");
-        setImageFile(new File([blob], "bon_camera.jpg", { type: "image/jpeg" }));
-        stopCamera();
-      }, "image/jpeg", 0.9);
+    function captureShot() {
+      const vw = el.camVideo.videoWidth;
+      const vh = el.camVideo.videoHeight;
+      if (!vw || !vh) return;
+      el.workCanvas.width = vw;
+      el.workCanvas.height = vh;
+      el.workCanvas.getContext("2d").drawImage(el.camVideo, 0, 0, vw, vh);
+      el.workCanvas.toBlob((blob) => {
+        if (!blob) return;
+        state.tempBlob = blob;
+        el.camShot.src = URL.createObjectURL(blob);
+        el.camShot.style.display = "block";
+        el.camVideo.style.display = "none";
+        el.camFrame.style.display = "none";
+        el.barLive.style.display = "none";
+        el.barConfirm.style.display = "flex";
+      }, "image/jpeg", 0.92);
+    }
+
+    function retakeShot() {
+      state.tempBlob = null;
+      el.camShot.style.display = "none";
+      el.camVideo.style.display = "block";
+      el.camFrame.style.display = "block";
+      el.barConfirm.style.display = "none";
+      el.barLive.style.display = "flex";
+    }
+
+    function confirmShot() {
+      if (!state.tempBlob) return;
+      const file = new File([state.tempBlob], "bon_" + Date.now() + ".jpg", { type: "image/jpeg" });
+      closeCameraModal();
+      setFile(file);
     }
 
     el.fileInput.addEventListener("change", () => {
       const f = el.fileInput.files && el.fileInput.files[0];
-      if (!f) return;
-      stopCamera();
-      setImageFile(f);
+      if (f) setFile(f);
     });
 
-    function setImageFile(file) {
+    function setFile(file) {
       state.file = file;
       state.rows = [];
       el.tbody.innerHTML = "";
       el.tbl.style.display = "none";
+      el.rawBox.style.display = "none";
       el.sendBtn.disabled = true;
       el.csvBtn.disabled = true;
-      el.preview.src = URL.createObjectURL(file);
-      el.preview.style.display = "block";
-      el.scanBtn.disabled = false;
-      setStatus("Imagine încărcată (" + Math.round(file.size / 1024) + " KB). Apasă «Rulează OCR (ro)».");
+      el.previewImg.src = URL.createObjectURL(file);
+      el.previewBox.style.display = "block";
+      setStatus("Poză confirmată. Apasă «Scanează & Extrage».");
     }
 
-    async function prepareForOCR(file) {
-      const img = await createImageBitmap(file);
-      const maxW = 1600;
-      const scale = img.width > maxW ? maxW / img.width : 1;
-      el.canvas.width = Math.round(img.width * scale);
-      el.canvas.height = Math.round(img.height * scale);
-      el.canvas.getContext("2d").drawImage(img, 0, 0, el.canvas.width, el.canvas.height);
-      return new Promise((resolve) => el.canvas.toBlob(resolve, "image/jpeg", 0.88));
+    // پیش‌پردازش برای بُن‌های حرارتی رومانیایی
+    async function enhanceImage(file) {
+      const bmp = await createImageBitmap(file);
+      const maxW = 1800;
+      const scale = bmp.width > maxW ? maxW / bmp.width : 1;
+      const w = Math.round(bmp.width * scale);
+      const h = Math.round(bmp.height * scale);
+      el.workCanvas.width = w;
+      el.workCanvas.height = h;
+      const ctx = el.workCanvas.getContext("2d");
+      ctx.filter = "grayscale(1) contrast(1.45) brightness(1.08)";
+      ctx.drawImage(bmp, 0, 0, w, h);
+      ctx.filter = "none";
+      return new Promise((res) => el.workCanvas.toBlob(res, "image/jpeg", 0.9));
     }
 
-    function parseLines(text, fallbackFirma) {
-      const lines = (text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const firma = (lines[0] || fallbackFirma || "").slice(0, 80);
+    function parseRomanianReceipt(text, fallbackFirma) {
+      const lines = (text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const firma = (lines[0] || fallbackFirma || "BON").slice(0, 80);
       const rows = [];
 
       for (const line of lines) {
-        if (/^(bon fiscal|factura|cui|cif|nr\.|data|total|tva|numerar|card|rest|casa)/i.test(line)) continue;
-        const prices = line.match(/\d+[.,]\d{2}/g);
-        if (!prices) continue;
-        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|buc|l|ml|cutie|set)\b/i);
-        const total = parseFloat(prices[prices.length - 1].replace(",", "."));
-        const unit = prices.length >= 2 ? parseFloat(prices[prices.length - 2].replace(",", ".")) : "";
+        if (/^(cui|cif|tva|numerar|card|rest|casa|bon fiscal|data|ora|multumim|mulțumim)\b/i.test(line)) continue;
+
+        // عدد اعشاری یا صحیح در انتهای خط (مثلاً 12.50 یا 12,50 یا 12)
+        const nums = line.match(/\d+(?:[.,]\d{1,2})?/g);
+        if (!nums || nums.length === 0) continue;
+
+        const hasLetters = /[a-zăâîșț]{2,}/i.test(line);
+        if (!hasLetters) continue;
+
+        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|pachet)\b/i);
+        const total = parseFloat(nums[nums.length - 1].replace(",", "."));
+        const unit = nums.length >= 2 ? parseFloat(nums[nums.length - 2].replace(",", ".")) : "";
         const qty = qtyMatch ? parseFloat(qtyMatch[1].replace(",", ".")) : "";
         const um = qtyMatch ? qtyMatch[2].toLowerCase() : "";
+
         const produs = line
-          .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|buc|l|ml|cutie|set)\b/gi, "")
-          .replace(/\d+[.,]\d{2}/g, "")
-          .replace(/[xX*=:-]+/g, " ")
+          .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|pachet)\b/gi, "")
+          .replace(/\d+(?:[.,]\d{1,2})?/g, "")
+          .replace(/[xX*=|]+/g, " ")
           .replace(/\s{2,}/g, " ")
           .trim();
 
@@ -233,33 +344,29 @@
           });
         }
       }
-      return rows;
+      return { firma, rows };
     }
 
-    async function runOCR() {
-      if (!state.file) return setStatus("Selectează o poză mai întâi.", "err");
+    async function processCurrentImage() {
+      if (!state.file) return;
       el.scanBtn.disabled = true;
       el.sendBtn.disabled = true;
       el.csvBtn.disabled = true;
       try {
-        setStatus("Se optimizează imaginea...");
-        const processed = await prepareForOCR(state.file);
-        const { data } = await Tesseract.recognize(processed, "ron", {
+        setStatus("Se pregătește imaginea pentru OCR...");
+        const imgBlob = await enhanceImage(state.file);
+        const { data } = await Tesseract.recognize(imgBlob, "ron", {
           logger: (m) => {
             if (m.status === "recognizing text") {
               setStatus("OCR în curs: " + Math.round(m.progress * 100) + "%");
             }
           }
         });
-        state.rows = parseLines(data.text || "", state.file.name);
-        renderTable(state.rows);
-        const hasRows = state.rows.length > 0;
-        el.sendBtn.disabled = !hasRows;
-        el.csvBtn.disabled = !hasRows;
-        setStatus(
-          hasRows ? "Gata. Rânduri extrase: " + state.rows.length : "Nu s-au găsit rânduri clare de produse.",
-          hasRows ? "ok" : ""
-        );
+
+        const text = data.text || "";
+        el.rawText.value = text;
+        el.rawBox.style.display = "block";
+        applyParsedText(text);
       } catch (err) {
         setStatus("Eroare OCR: " + err.message, "err");
       } finally {
@@ -267,17 +374,49 @@
       }
     }
 
+    function applyParsedText(text) {
+      const parsed = parseRomanianReceipt(text, state.file ? state.file.name : "BON");
+      state.firma = parsed.firma;
+      state.rows = parsed.rows;
+      renderTable(state.rows);
+      const ok = state.rows.length > 0;
+      el.sendBtn.disabled = !ok;
+      el.csvBtn.disabled = !ok;
+      setStatus(
+        ok
+          ? "Gata! Rânduri găsite: " + state.rows.length + ". Poți trimite în Sheets."
+          : "Nu s-au găsit rânduri clare de produse automat. Verifică «Text OCR» mai jos și apasă Re-parsează sau Trimite ca notă.",
+        ok ? "ok" : ""
+      );
+    }
+
+    function reparseRaw() {
+      applyParsedText(el.rawText.value || "");
+    }
+
+    async function sendRawAsSingle() {
+      const txt = (el.rawText.value || "").trim();
+      if (!txt) return;
+      state.rows = [{
+        firma: "BON_BRUT",
+        produs: txt.slice(0, 1500),
+        cantitate: "",
+        um: "",
+        pret_unitar: "",
+        valoare_totala: ""
+      }];
+      await sendToSheets();
+    }
+
     async function sendToSheets() {
       const url = el.sheetUrl.value.trim();
       if (!state.rows.length) return;
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
-        return setStatus("Introdu un URL valid de tip https://script.google.com/macros/s/.../exec", "err");
+        document.getElementById("cfgDetails").open = true;
+        return setStatus("Pune mai întâi URL-ul /exec în Setări Sheets.", "err");
       }
-      localStorage.setItem(STORAGE_KEY_URL, url);
-      localStorage.setItem(STORAGE_KEY_SHEET, (el.sheetName.value || "Facturi").trim());
-
       el.sendBtn.disabled = true;
-      setStatus("Se trimite în Google Sheets...");
+      setStatus("Se salvează în Google Sheets...");
       try {
         const res = await fetch(url, {
           method: "POST",
@@ -287,12 +426,10 @@
             rows: state.rows
           })
         });
-        const text = await res.text();
+        const raw = await res.text();
         let data = {};
-        try { data = JSON.parse(text); } catch (_) {}
-        if (!res.ok || data.ok === false) {
-          throw new Error(data.error || ("HTTP " + res.status));
-        }
+        try { data = JSON.parse(raw); } catch (_) {}
+        if (!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
         setStatus("Salvat în Sheets (" + (data.inserted ?? state.rows.length) + " rânduri).", "ok");
       } catch (err) {
         setStatus("Eroare la trimitere: " + err.message, "err");
@@ -316,27 +453,28 @@
 
     function downloadCSV() {
       if (!state.rows.length) return;
-      const header = ["Firma", "Produs", "Cantitate", "UM", "Pret_Unitar", "Valoare_Totala"];
+      const header = ["Firma","Produs","Cantitate","UM","Pret_Unitar","Valoare_Totala"];
       const lines = [header.join(",")].concat(
-        state.rows.map(r => [r.firma, r.produs, r.cantitate, r.um, r.pret_unitar, r.valoare_totala]
-          .map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(","))
+        state.rows.map(r => [r.firma,r.produs,r.cantitate,r.um,r.pret_unitar,r.valoare_totala]
+          .map(v => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(","))
       );
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "bon_romana.csv";
+      a.download = "bon.csv";
       a.click();
     }
 
     function resetAll() {
-      stopCamera();
+      closeCameraModal();
       state.file = null;
       state.rows = [];
       el.fileInput.value = "";
-      el.preview.style.display = "none";
+      el.previewBox.style.display = "none";
+      el.rawBox.style.display = "none";
+      el.rawText.value = "";
       el.tbody.innerHTML = "";
       el.tbl.style.display = "none";
-      el.scanBtn.disabled = true;
       el.sendBtn.disabled = true;
       el.csvBtn.disabled = true;
       setStatus("Resetat.");
