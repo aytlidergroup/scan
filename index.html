@@ -9,7 +9,7 @@
     :root { --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); }
-    .app { max-width: 1080px; margin: 0 auto; padding: 12px; }
+    .app { max-width: 1120px; margin: 0 auto; padding: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
     h1 { margin: 0; font-size: 18px; }
@@ -51,12 +51,12 @@
     .status.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1020px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1040px; }
     th, td { border: 1px solid var(--border); padding: 5px; }
     th { background: #f8fafc; text-align: left; }
     td input { padding: 5px 6px; font-size: 12px; border-radius: 6px; }
     .raw-box { margin-top: 12px; display: none; }
-    .raw-box textarea { min-height: 150px; font-size: 12px; font-family: ui-monospace, monospace; }
+    .raw-box textarea { min-height: 160px; font-size: 12px; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
@@ -86,11 +86,12 @@
         <img id="previewImg" alt="Factură" />
         <div class="row">
           <button type="button" class="primary" onclick="openCameraModal()">Refă poza</button>
-          <button type="button" id="scanBtn" class="ok" onclick="processCurrentImage()">Scanează Factura</button>
+          <button type="button" id="scanBtn" class="ok" onclick="processCurrentImage(false)">Scanează Factura</button>
+          <button type="button" id="appendBtn" onclick="processCurrentImage(true)">+ Adaugă OCR din altă poză</button>
         </div>
       </div>
 
-      <div id="status" class="status">Fă poza facturii, apasă OK, apoi Scanează. Verifică câmpurile și trimite în Sheets.</div>
+      <div id="status" class="status">Fă poza facturii (ideal pe orizontală pentru tot tabelul), apasă OK, apoi Scanează.</div>
 
       <div class="meta-grid">
         <div><label for="furnizor">Furnizor</label><input id="furnizor" type="text" /></div>
@@ -131,7 +132,7 @@
       </div>
 
       <div id="rawBox" class="raw-box">
-        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Text OCR brut (editează și re-parsează):</label>
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Text OCR brut (editează sau lipește continuare și re-parsează):</label>
         <textarea id="rawText"></textarea>
         <div class="row">
           <button type="button" class="primary" onclick="reparseFromRaw()">Re-parsează Factura</button>
@@ -158,8 +159,8 @@
   <canvas id="workCanvas" style="display:none;"></canvas>
 
   <script>
-    const KEY_URL = "ro_inv_url_v2";
-    const KEY_SHEET = "ro_inv_sheet_v2";
+    const KEY_URL = "ro_inv_url_v3";
+    const KEY_SHEET = "ro_inv_sheet_v3";
     const state = { stream: null, tempBlob: null, file: null };
 
     const el = {
@@ -186,6 +187,7 @@
       workCanvas: document.getElementById("workCanvas"),
       status: document.getElementById("status"),
       scanBtn: document.getElementById("scanBtn"),
+      appendBtn: document.getElementById("appendBtn"),
       tbody: document.querySelector("#tbl tbody"),
       rawBox: document.getElementById("rawBox"),
       rawText: document.getElementById("rawText")
@@ -280,7 +282,7 @@
       state.file = file;
       el.previewImg.src = URL.createObjectURL(file);
       el.previewBox.style.display = "block";
-      setStatus("Poză confirmată. Apasă «Scanează Factura».");
+      setStatus("Poză confirmată. Apasă «Scanează Factura» sau «+ Adaugă OCR din altă poză».");
     }
 
     async function enhanceForInvoice(file) {
@@ -301,10 +303,13 @@
     }
 
     function parseRomanianInvoiceSmart(text) {
-      const lines = (text || "").split(/\r?\n/).map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+      const lines = (text || "")
+        .split(/\r?\n/)
+        .map(l => l.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
       const full = lines.join("\n");
 
-      const nrFactura = (full.match(/\bNumar\s*[:\-]?\s*([A-Z0-9\-\/]+)/i) || [])[1] || "";
+      const nrFactura = (full.match(/\b(?:Numar|Nr\.?\s*fact\.?|Factura)\s*[:\-]?\s*([A-Z0-9\-\/]+)/i) || [])[1] || "";
       const dataFactura = (full.match(/\bData\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i) || [])[1] || "";
       const scadentLa = (full.match(/\bScadent(?:\s+la)?\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i) || [])[1] || "";
       const moneda = ((full.match(/\bMoneda\s*[:\-]?\s*([A-Z]{3})\b/i) || [])[1] || "RON").toUpperCase();
@@ -317,69 +322,70 @@
       const cifFurnizor = cifMatches[0] || "";
       const cifClient = cifMatches[1] || "";
 
-      const totalMatch = full.match(/\bTotal\b[\s\S]{0,60}?(\d[\d\s]*[.,]\d{2})\s*$/m)
-        || [...full.matchAll(/\b(\d\s+\d{3}[.,]\d{2})\b/g)].slice(-1)[0];
-      const totalFactura = totalMatch ? cleanNum(totalMatch[1] || totalMatch[0]) : "";
-
-      const tvaMatch = full.match(/\bTVA\s*\d*%?\s*[:\-]?\s*(\d[\d\s]*[.,]\d{2})/i);
-      const tvaVal = tvaMatch ? cleanNum(tvaMatch[1]) : "";
+      const totalMatch = full.match(/\bTotal\b[\s\S]{0,80}?(\d[\d\s]*[.,]\d{2})\s*$/m);
+      const totalFactura = totalMatch ? cleanNum(totalMatch[1]) : "";
 
       const items = [];
-      const umRe = /\b(BUC|KG|G|L|ML|SET|CUT|BAX|PAL)\b/i;
-      const dateRe = /\b(\d{2}[./-]\d{2}[./-]\d{4})\b/g;
+      const rowStartRe = /^(\d{1,3})\s+(.+)$/;
+      const umTokenRe = /\b(KG|G|GR|BUC|L|ML|SET|CUT|BAX|PAL)\b\.?/i;
 
-      let current = null;
       for (let i = 0; i < lines.length; i++) {
         const l = lines[i];
+        if (/^(Nr\.\s*crt\.|Denumire|UM|Cantitate|Pret|Valoare|TVA|Total)/i.test(l)) continue;
 
-        const lotM = l.match(/(?:lot|serie|batch|sn)\s*[:#\-]?\s*([A-Z0-9\-_\/]{2,24})/i);
-        const expM = l.match(/(?:exp|expir[ăa]|valabil|bb)\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
-        const prodM = l.match(/(?:prod|fab|fabricat|mfg)\s*[:\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
-        if ((lotM || expM || prodM) && current) {
-          if (lotM) current.lot = lotM[1];
-          if (expM) current.exp = expM[1];
-          if (prodM) current.prod = prodM[1];
-          continue;
+        const m = l.match(rowStartRe);
+        if (!m) continue;
+
+        const nrCrt = m[1];
+        let rest = m[2];
+
+        if (!umTokenRe.test(rest) && lines[i + 1] && !rowStartRe.test(lines[i + 1])) {
+          rest = rest + " " + lines[i + 1];
+          i++;
         }
 
-        if (/^(FACTURA|Numar|Data|Furnizor|Client|CIF|RC|Capital|Telefon|Banca|IBAN|Nr\.\s*crt\.|Moneda|Total|TVA|BUCURESTI|POPESTI)/i.test(l)) {
-          continue;
+        const umMatch = rest.match(umTokenRe);
+        const um = umMatch ? umMatch[1].toUpperCase() : "";
+
+        const numMatches = [...rest.matchAll(/\d+(?:\s+\d{3})*(?:[.,]\d+)?/g)].map(x => cleanNum(x[0]));
+
+        let produs = rest;
+        if (umMatch) {
+          produs = rest.slice(0, umMatch.index).trim();
+        } else if (numMatches.length) {
+          const firstNumIdx = rest.search(/\d+(?:\s+\d{3})*(?:[.,]\d+)?/);
+          if (firstNumIdx > 0) produs = rest.slice(0, firstNumIdx).trim();
         }
 
-        const next1 = lines[i + 1] || "";
-        const next2 = lines[i + 2] || "";
-        const isProd = /[A-Z0-9]{4,}/i.test(l) && !/\bS\.?R\.?L\.?\b/i.test(l) && (umRe.test(next1) || umRe.test(next2) || /\b\d+[.,]\d{3}\b/.test(full));
+        const cant = numMatches[0] || "";
+        const pret = numMatches.length >= 3 ? numMatches[1] : "";
+        const valoare = numMatches.length >= 4 ? numMatches[2] : (numMatches[1] || "");
+        const tva = numMatches.length >= 4 ? numMatches[3] : "";
 
-        if (isProd && items.length === 0) {
-          const cant = cleanNum((full.match(/\b(\d+[.,]\d{3})\b/) || [])[1] || "");
-          const pret = cleanNum((full.match(/\b(\d+[.,]\d{4})\b/) || [])[1] || "");
-          const um = ((full.match(umRe) || [])[1] || "BUC").toUpperCase();
-          const valM = full.match(/\bValoare\b[\s\S]{0,45}?(\d[\d\s]*[.,]\d{2})/i) || full.match(/\b(\d\s+\d{3}[.,]\d{2})\b/);
-          const valoare = valM ? cleanNum(valM[1]) : "";
-          const dates = [...l.matchAll(dateRe)].map(m => m[1]);
+        let lot = "", prod = "", exp = "";
+        for (let k = 1; k <= 2 && i + k < lines.length; k++) {
+          const sub = lines[i + k];
+          if (rowStartRe.test(sub)) break;
+          const lotM = sub.match(/\b(?:LOT|SERIE|BATCH)\s*[:#\-]?\s*([A-Z0-9\-_\/]{2,24})/i);
+          const prodM = sub.match(/\b(?:PROD|FAB|FABRICAT)\s*[:#\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
+          const expM = sub.match(/\b(?:EXP|EXPIRA|VALABIL)\s*[:#\-]?\s*(\d{2}[./-]\d{2}[./-]\d{4})/i);
+          if (lotM) lot = lotM[1];
+          if (prodM) prod = prodM[1];
+          if (expM) exp = expM[1];
+        }
 
-          current = {
-            nr_crt: String(items.length + 1),
-            produs: l.replace(/^1\s+/, "").trim(),
-            um,
-            cant,
-            pret,
-            valoare,
-            tva: tvaVal,
-            lot: lotM ? lotM[1] : "",
-            prod: prodM ? prodM[1] : (dates[0] || ""),
-            exp: expM ? expM[1] : (dates[1] || "")
-          };
-          items.push(current);
+        if (produs.length >= 2) {
+          items.push({ nr_crt: nrCrt, produs, um, cant, pret, valoare, tva, lot, prod, exp });
         }
       }
 
       return { furnizor, cifFurnizor, client, cifClient, nrFactura, dataFactura, scadentLa, moneda, totalFactura, items };
     }
 
-    async function processCurrentImage() {
+    async function processCurrentImage(appendMode) {
       if (!state.file) return;
       el.scanBtn.disabled = true;
+      el.appendBtn.disabled = true;
       try {
         setStatus("Se rulează OCR (ron)...");
         const blob = await enhanceForInvoice(state.file);
@@ -387,13 +393,16 @@
           logger: m => { if (m.status === "recognizing text") setStatus("OCR: " + Math.round(m.progress * 100) + "%"); }
         });
         const text = data.text || "";
-        el.rawText.value = text;
+        el.rawText.value = appendMode && el.rawText.value.trim()
+          ? el.rawText.value.trim() + "\n" + text
+          : text;
         el.rawBox.style.display = "block";
-        applyParsed(text);
+        applyParsed(el.rawText.value);
       } catch (err) {
         setStatus("Eroare OCR: " + err.message, "err");
       } finally {
         el.scanBtn.disabled = false;
+        el.appendBtn.disabled = false;
       }
     }
 
@@ -429,16 +438,16 @@
       rows.forEach((r, idx) => {
         const tr = document.createElement("tr");
         tr.innerHTML =
-          `<td><input data-k="nr_crt" value="${esc(r.nr_crt)}" style="width:45px"></td>` +
+          `<td><input data-k="nr_crt" value="${esc(r.nr_crt)}" style="width:48px"></td>` +
           `<td><input data-k="produs" value="${esc(r.produs)}"></td>` +
-          `<td><input data-k="um" value="${esc(r.um)}" style="width:55px"></td>` +
-          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:70px"></td>` +
-          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:75px"></td>` +
-          `<td><input data-k="valoare" value="${esc(r.valoare)}" style="width:80px"></td>` +
-          `<td><input data-k="tva" value="${esc(r.tva)}" style="width:70px"></td>` +
-          `<td><input data-k="lot" value="${esc(r.lot)}" style="width:85px"></td>` +
-          `<td><input data-k="prod" value="${esc(r.prod)}" style="width:88px"></td>` +
-          `<td><input data-k="exp" value="${esc(r.exp)}" style="width:88px"></td>` +
+          `<td><input data-k="um" value="${esc(r.um)}" style="width:58px"></td>` +
+          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:72px"></td>` +
+          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:76px"></td>` +
+          `<td><input data-k="valoare" value="${esc(r.valoare)}" style="width:82px"></td>` +
+          `<td><input data-k="tva" value="${esc(r.tva)}" style="width:72px"></td>` +
+          `<td><input data-k="lot" value="${esc(r.lot)}" style="width:86px"></td>` +
+          `<td><input data-k="prod" value="${esc(r.prod)}" style="width:90px"></td>` +
+          `<td><input data-k="exp" value="${esc(r.exp)}" style="width:90px"></td>` +
           `<td><button type="button" class="small" onclick="removeRow(${idx})">✕</button></td>`;
         el.tbody.appendChild(tr);
       });
