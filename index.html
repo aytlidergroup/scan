@@ -3,129 +3,148 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Scanare Bon -> Sheets</title>
+  <title>Scanare Factură -> Sheets</title>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <style>
-    :root { --bg: #0f172a; --card: #ffffff; --border: #e2e8f0; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
+    :root { --bg: #f1f5f9; --card: #fff; --border: #cbd5e1; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: #f1f5f9; color: var(--text); }
-    .app { max-width: 720px; margin: 0 auto; padding: 12px; }
+    body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); }
+    .app { max-width: 960px; margin: 0 auto; padding: 12px; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
     h1 { margin: 0; font-size: 18px; }
     details summary { cursor: pointer; font-size: 13px; color: #475569; font-weight: 600; }
     .cfg { margin-top: 8px; display: grid; gap: 8px; }
-    input[type="url"], input[type="text"], textarea {
-      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff;
+    input, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13.5px; background: #fff;
     }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 12px; }
+    .meta-grid label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
     .hero-btn {
       width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--primary);
-      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 10px;
+      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;
     }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
     button, .file-lbl {
-      border: 0; border-radius: 11px; padding: 11px 14px; font-size: 14px; font-weight: 600;
+      border: 0; border-radius: 10px; padding: 10px 13px; font-size: 13.5px; font-weight: 600;
       cursor: pointer; background: #e2e8f0; color: var(--text); display: inline-flex; align-items: center; justify-content: center;
     }
     button.primary { background: var(--primary); color: #fff; flex: 1; }
     button.ok { background: var(--ok); color: #fff; flex: 1; }
+    button.small { padding: 5px 8px; font-size: 12px; }
     button:disabled { opacity: .45; cursor: not-allowed; }
     input[type="file"] { display: none; }
 
-    /* نمای تمام‌صفحه دوربین */
-    .cam-modal {
-      position: fixed; inset: 0; background: #000; z-index: 999; display: none; flex-direction: column;
-    }
+    .cam-modal { position: fixed; inset: 0; background: #000; z-index: 999; display: none; flex-direction: column; }
     .cam-modal.open { display: flex; }
     .cam-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: cover; }
-    .cam-frame {
-      position: absolute; inset: 24px 18px; border: 2px solid rgba(255,255,255,.75);
-      border-radius: 16px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0,0,0,.25);
-    }
-    .cam-bar {
-      background: rgba(15,23,42,.92); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center;
-    }
+    .cam-frame { position: absolute; inset: 18px 14px; border: 2px solid rgba(255,255,255,.8); border-radius: 14px; pointer-events: none; }
+    .cam-bar { background: rgba(15,23,42,.94); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center; }
     .cam-bar button { flex: 1; max-width: 220px; padding: 13px; font-size: 15px; }
 
     .preview-box { margin-top: 12px; display: none; }
-    .preview-box img { width: 100%; max-height: 320px; object-fit: contain; border-radius: 12px; background: #0f172a; }
+    .preview-box img { width: 100%; max-height: 300px; object-fit: contain; border-radius: 12px; background: #0f172a; }
 
-    .status {
-      margin-top: 12px; padding: 11px 12px; border-radius: 11px; background: #f8fafc;
-      border: 1px solid var(--border); font-size: 13px; line-height: 1.5; white-space: pre-wrap;
-    }
+    .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; white-space: pre-wrap; }
     .status.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
     .status.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 
     .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12.5px; display: none; }
-    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; }
-    th { background: #f8fafc; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 780px; }
+    th, td { border: 1px solid var(--border); padding: 5px; }
+    th { background: #f8fafc; text-align: left; }
+    td input { padding: 5px 6px; font-size: 12px; border-radius: 6px; }
     .raw-box { margin-top: 12px; display: none; }
-    .raw-box textarea { min-height: 120px; font-size: 12px; font-family: ui-monospace, monospace; }
+    .raw-box textarea { min-height: 140px; font-size: 12px; font-family: ui-monospace, monospace; }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="card">
       <div class="top">
-        <h1>Scanare Bon -> Sheets</h1>
+        <h1>Scanare Factură (RO) -> Sheets</h1>
         <details id="cfgDetails">
           <summary>Setări Sheets</summary>
           <div class="cfg">
-            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbzJ55HsZb13unnjjhBZkv7NnLIUplhPotKThmDBM5xrW-PRQrYIMu_6NBD9cr0GMc9A/exec" />
-            <input id="sheetName" type="text" value="Facturi" placeholder="Nume foaie (ex: Facturi)" />
+            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbygz99eeNx4CCZBzSjomsKkHsC8Hf7IteFbAQiQTdZzX5-j1r7XGkoUEB6j9NDMakg6/exec" />
+            <input id="sheetName" type="text" value="Facturi" placeholder="Nume foaie" />
           </div>
         </details>
       </div>
 
-      <button type="button" class="hero-btn" onclick="openCameraModal()">Deschide camera</button>
+      <button type="button" class="hero-btn" onclick="openCameraModal()">Deschide camera pentru factură</button>
 
       <div class="row">
         <label class="file-lbl" for="fileInput" style="flex:1;">Alege din galerie</label>
         <input id="fileInput" type="file" accept="image/*" />
+        <button type="button" onclick="addEmptyRow()">+ Rând manual</button>
         <button type="button" onclick="resetAll()">Reset</button>
       </div>
 
       <div id="previewBox" class="preview-box">
-        <img id="previewImg" alt="Bon" />
+        <img id="previewImg" alt="Factură" />
         <div class="row">
           <button type="button" class="primary" onclick="openCameraModal()">Refă poza</button>
-          <button type="button" id="scanBtn" class="ok" onclick="processCurrentImage()">Scanează &amp; Extrage</button>
+          <button type="button" id="scanBtn" class="ok" onclick="processCurrentImage()">Scanează Factura</button>
         </div>
       </div>
 
-      <div id="status" class="status">Apasă «Deschide camera», fă poza, apasă OK și apoi scanează.</div>
+      <div id="status" class="status">Fă poza facturii, apasă OK, apoi Scanează. Poți corecta câmpurile înainte de trimitere.</div>
 
-      <div class="row">
-        <button type="button" id="sendBtn" class="ok" onclick="sendToSheets()" disabled>Trimite în Sheets</button>
-        <button type="button" id="csvBtn" onclick="downloadCSV()" disabled>CSV</button>
+      <div class="meta-grid">
+        <div>
+          <label for="furnizor">Furnizor (trimite)</label>
+          <input id="furnizor" type="text" placeholder="ex: SC Exemplu SRL" />
+        </div>
+        <div>
+          <label for="client">Client (primește)</label>
+          <input id="client" type="text" placeholder="ex: SC Cumparator SRL" />
+        </div>
+        <div>
+          <label for="nrFactura">Număr factură</label>
+          <input id="nrFactura" type="text" placeholder="ex: RO123456" />
+        </div>
+        <div>
+          <label for="dataFactura">Data facturii</label>
+          <input id="dataFactura" type="text" placeholder="ex: 19.12.2026" />
+        </div>
       </div>
 
       <div class="table-wrap">
         <table id="tbl">
           <thead>
             <tr>
-              <th>Firma</th><th>Produs</th><th>Cant</th><th>UM</th><th>Pret</th><th>Total</th>
+              <th>Produs</th>
+              <th>Cant</th>
+              <th>UM</th>
+              <th>Preț</th>
+              <th>Total</th>
+              <th>Lot/Serie</th>
+              <th>Prod (data)</th>
+              <th>Exp (data)</th>
+              <th></th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
       </div>
 
+      <div class="row">
+        <button type="button" id="sendBtn" class="ok" onclick="sendToSheets()">Trimite în Sheets</button>
+        <button type="button" onclick="downloadCSV()">Export CSV</button>
+      </div>
+
       <div id="rawBox" class="raw-box">
-        <label style="font-size:12px; font-weight:600; display:block; margin-bottom:4px;">Text OCR (poți edita și re-parsează):</label>
+        <label style="font-size:12px;font-weight:700;display:block;margin-bottom:4px;">Text OCR brut (editează și re-parsează):</label>
         <textarea id="rawText"></textarea>
         <div class="row">
-          <button type="button" onclick="reparseRaw()">Re-parsează textul</button>
-          <button type="button" class="ok" onclick="sendRawAsSingle()">Trimite textul ca notă în Sheets</button>
+          <button type="button" class="primary" onclick="reparseFromRaw()">Re-parsează Factura</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- مودال تمام‌صفحه دوربین -->
   <div id="camModal" class="cam-modal">
     <div class="cam-stage">
       <video id="camVideo" autoplay playsinline muted></video>
@@ -138,27 +157,23 @@
     </div>
     <div class="cam-bar" id="barConfirm" style="display:none;">
       <button type="button" onclick="retakeShot()">Refă</button>
-      <button type="button" class="ok" onclick="confirmShot()">OK (Folosește)</button>
+      <button type="button" class="ok" onclick="confirmShot()">OK</button>
     </div>
   </div>
-
   <canvas id="workCanvas" style="display:none;"></canvas>
 
   <script>
-    const KEY_URL = "ro_bon_url_v2";
-    const KEY_SHEET = "ro_bon_sheet_v2";
-
-    const state = {
-      stream: null,
-      tempBlob: null,
-      file: null,
-      rows: [],
-      firma: ""
-    };
+    const KEY_URL = "ro_inv_url_v1";
+    const KEY_SHEET = "ro_inv_sheet_v1";
+    const state = { stream: null, tempBlob: null, file: null, items: [] };
 
     const el = {
       sheetUrl: document.getElementById("sheetUrl"),
       sheetName: document.getElementById("sheetName"),
+      furnizor: document.getElementById("furnizor"),
+      client: document.getElementById("client"),
+      nrFactura: document.getElementById("nrFactura"),
+      dataFactura: document.getElementById("dataFactura"),
       camModal: document.getElementById("camModal"),
       camVideo: document.getElementById("camVideo"),
       camShot: document.getElementById("camShot"),
@@ -171,9 +186,6 @@
       workCanvas: document.getElementById("workCanvas"),
       status: document.getElementById("status"),
       scanBtn: document.getElementById("scanBtn"),
-      sendBtn: document.getElementById("sendBtn"),
-      csvBtn: document.getElementById("csvBtn"),
-      tbl: document.getElementById("tbl"),
       tbody: document.querySelector("#tbl tbody"),
       rawBox: document.getElementById("rawBox"),
       rawText: document.getElementById("rawText")
@@ -185,9 +197,9 @@
       if (u) el.sheetUrl.value = u;
       if (s) el.sheetName.value = s;
       if (!u) document.getElementById("cfgDetails").open = true;
-
       el.sheetUrl.addEventListener("input", () => localStorage.setItem(KEY_URL, el.sheetUrl.value.trim()));
       el.sheetName.addEventListener("input", () => localStorage.setItem(KEY_SHEET, el.sheetName.value.trim()));
+      addEmptyRow();
     })();
 
     function setStatus(msg, type = "") {
@@ -203,45 +215,33 @@
       el.barLive.style.display = "flex";
       el.barConfirm.style.display = "none";
       el.camModal.classList.add("open");
-
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         closeCameraModal();
-        setStatus("Camera live nu este disponibilă. Alege o poză din galerie.", "err");
         el.fileInput.click();
         return;
       }
-
       try {
         state.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
           audio: false
         });
         el.camVideo.srcObject = state.stream;
       } catch (err) {
         closeCameraModal();
-        setStatus("Nu s-a putut deschide camera (" + err.message + "). Poți alege din galerie.", "err");
+        setStatus("Camera live indisponibilă (" + err.message + "). Alege din galerie.", "err");
         el.fileInput.click();
       }
     }
 
     function stopStream() {
-      if (state.stream) {
-        state.stream.getTracks().forEach(t => t.stop());
-        state.stream = null;
-      }
+      if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
     }
-
-    function closeCameraModal() {
-      stopStream();
-      el.camModal.classList.remove("open");
-    }
+    function closeCameraModal() { stopStream(); el.camModal.classList.remove("open"); }
 
     function captureShot() {
-      const vw = el.camVideo.videoWidth;
-      const vh = el.camVideo.videoHeight;
+      const vw = el.camVideo.videoWidth, vh = el.camVideo.videoHeight;
       if (!vw || !vh) return;
-      el.workCanvas.width = vw;
-      el.workCanvas.height = vh;
+      el.workCanvas.width = vw; el.workCanvas.height = vh;
       el.workCanvas.getContext("2d").drawImage(el.camVideo, 0, 0, vw, vh);
       el.workCanvas.toBlob((blob) => {
         if (!blob) return;
@@ -252,7 +252,7 @@
         el.camFrame.style.display = "none";
         el.barLive.style.display = "none";
         el.barConfirm.style.display = "flex";
-      }, "image/jpeg", 0.92);
+      }, "image/jpeg", 0.94);
     }
 
     function retakeShot() {
@@ -266,9 +266,9 @@
 
     function confirmShot() {
       if (!state.tempBlob) return;
-      const file = new File([state.tempBlob], "bon_" + Date.now() + ".jpg", { type: "image/jpeg" });
+      const f = new File([state.tempBlob], "factura_" + Date.now() + ".jpg", { type: "image/jpeg" });
       closeCameraModal();
-      setFile(file);
+      setFile(f);
     }
 
     el.fileInput.addEventListener("change", () => {
@@ -278,95 +278,124 @@
 
     function setFile(file) {
       state.file = file;
-      state.rows = [];
-      el.tbody.innerHTML = "";
-      el.tbl.style.display = "none";
-      el.rawBox.style.display = "none";
-      el.sendBtn.disabled = true;
-      el.csvBtn.disabled = true;
       el.previewImg.src = URL.createObjectURL(file);
       el.previewBox.style.display = "block";
-      setStatus("Poză confirmată. Apasă «Scanează & Extrage».");
+      setStatus("Poză confirmată. Apasă «Scanează Factura».");
     }
 
-    // پیش‌پردازش برای بُن‌های حرارتی رومانیایی
-    async function enhanceImage(file) {
+    async function enhanceForInvoice(file) {
       const bmp = await createImageBitmap(file);
-      const maxW = 1800;
+      const maxW = 2200;
       const scale = bmp.width > maxW ? maxW / bmp.width : 1;
-      const w = Math.round(bmp.width * scale);
-      const h = Math.round(bmp.height * scale);
-      el.workCanvas.width = w;
-      el.workCanvas.height = h;
+      el.workCanvas.width = Math.round(bmp.width * scale);
+      el.workCanvas.height = Math.round(bmp.height * scale);
       const ctx = el.workCanvas.getContext("2d");
-      ctx.filter = "grayscale(1) contrast(1.45) brightness(1.08)";
-      ctx.drawImage(bmp, 0, 0, w, h);
+      ctx.filter = "grayscale(1) contrast(1.35) brightness(1.06)";
+      ctx.drawImage(bmp, 0, 0, el.workCanvas.width, el.workCanvas.height);
       ctx.filter = "none";
-      return new Promise((res) => el.workCanvas.toBlob(res, "image/jpeg", 0.9));
+      return new Promise((res) => el.workCanvas.toBlob(res, "image/jpeg", 0.92));
     }
 
-    function parseRomanianReceipt(text, fallbackFirma) {
+    function parseInvoiceText(text) {
       const lines = (text || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-      const firma = (lines[0] || fallbackFirma || "BON").slice(0, 80);
-      const rows = [];
+      const joined = lines.join("\n");
 
-      for (const line of lines) {
-        if (/^(cui|cif|tva|numerar|card|rest|casa|bon fiscal|data|ora|multumim|mulțumim)\b/i.test(line)) continue;
+      let furnizor = "";
+      let client = "";
+      let nrFactura = "";
+      let dataFactura = "";
 
-        // عدد اعشاری یا صحیح در انتهای خط (مثلاً 12.50 یا 12,50 یا 12)
-        const nums = line.match(/\d+(?:[.,]\d{1,2})?/g);
-        if (!nums || nums.length === 0) continue;
+      // شماره فاکتور
+      const nrMatch = joined.match(/(?:factur[aă]|nr\.?\s*fact\.?|serie\s*\/?\s*nr\.?|invoice\s*(?:no|#)?)\s*[:\-]?\s*([A-Z0-9\-\/]{3,25})/i);
+      if (nrMatch) nrFactura = nrMatch[1];
 
-        const hasLetters = /[a-zăâîșț]{2,}/i.test(line);
-        if (!hasLetters) continue;
+      // تاریخ فاکتور
+      const dtMatch = joined.match(/(?:data(?:\s+facturii)?|date)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i)
+        || joined.match(/\b(\d{1,2}[./-]\d{1,2}[./-]\d{4})\b/);
+      if (dtMatch) dataFactura = dtMatch[1];
 
-        const qtyMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|pachet)\b/i);
-        const total = parseFloat(nums[nums.length - 1].replace(",", "."));
-        const unit = nums.length >= 2 ? parseFloat(nums[nums.length - 2].replace(",", ".")) : "";
-        const qty = qtyMatch ? parseFloat(qtyMatch[1].replace(",", ".")) : "";
-        const um = qtyMatch ? qtyMatch[2].toLowerCase() : "";
-
-        const produs = line
-          .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|pachet)\b/gi, "")
-          .replace(/\d+(?:[.,]\d{1,2})?/g, "")
-          .replace(/[xX*=|]+/g, " ")
-          .replace(/\s{2,}/g, " ")
-          .trim();
-
-        if (produs.length >= 2) {
-          rows.push({
-            firma,
-            produs,
-            cantitate: Number.isNaN(qty) ? "" : qty,
-            um,
-            pret_unitar: Number.isNaN(unit) ? "" : unit,
-            valoare_totala: Number.isNaN(total) ? "" : total
-          });
+      // شرکت‌ها (SRL / SA / PFA / II)
+      const companies = [];
+      for (const l of lines) {
+        if (/\b(S\.?R\.?L\.?|S\.?A\.?|P\.?F\.?A\.?|I\.?I\.?|COMPANY|LTD)\b/i.test(l) && l.length < 90) {
+          companies.push(l.replace(/^(furnizor|vanzator|client|cumparator)\s*[:\-]?\s*/i, "").trim());
         }
       }
-      return { firma, rows };
+      const furnLabel = joined.match(/(?:furnizor|v[âa]nz[ăa]tor|expeditor)\s*[:\-]?\s*([^\n]{3,80})/i);
+      const cliLabel = joined.match(/(?:client|cump[ăa]r[ăa]tor|destinatar)\s*[:\-]?\s*([^\n]{3,80})/i);
+      furnizor = (furnLabel ? furnLabel[1] : companies[0] || lines[0] || "").trim();
+      client = (cliLabel ? cliLabel[1] : companies[1] || "").trim();
+
+      // اقلام + Lot / Prod / Exp
+      const items = [];
+      let current = null;
+      const dateRe = /\b(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})\b/g;
+
+      for (const l of lines) {
+        const lotMatch = l.match(/(?:lot|serie|batch|sn)\s*[:#\-]?\s*([A-Z0-9\-_\/]{2,24})/i);
+        const expMatch = l.match(/(?:exp|expir[ăa]|valabil(?:\s+p[âa]n[ăa])?|bb|best\s*before)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i);
+        const prodMatch = l.match(/(?:prod|fab|fabricat|mfg|data\s*prod)\s*[:\-]?\s*(\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|\d{4}[./-]\d{1,2}[./-]\d{1,2})/i);
+
+        if ((lotMatch || expMatch || prodMatch) && current) {
+          if (lotMatch) current.lot = lotMatch[1];
+          if (expMatch) current.exp = expMatch[1];
+          if (prodMatch) current.prod = prodMatch[1];
+          continue;
+        }
+
+        if (/^(total|subtotal|tva|baza|de\s+plata|delegat|semnatura|iban|banca|cui|cif|reg\.?\s*com)/i.test(l)) continue;
+
+        const nums = l.match(/\d+(?:[.,]\d{1,4})?/g);
+        const hasText = /[a-zăâîșț]{2,}/i.test(l);
+        if (hasText && nums && nums.length >= 2) {
+          const qtyMatch = l.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|palet| bax|bax)\b/i);
+          const total = nums[nums.length - 1];
+          const pret = nums.length >= 3 ? nums[nums.length - 2] : "";
+          const cant = qtyMatch ? qtyMatch[1] : (nums.length >= 2 ? nums[0] : "");
+          const um = qtyMatch ? qtyMatch[2].trim().toLowerCase() : "buc";
+          const datesInLine = [...l.matchAll(dateRe)].map(m => m[1]);
+
+          const produs = l
+            .replace(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|buc|l|ml|cutie|set|palet|bax)\b/gi, "")
+            .replace(/\d+(?:[.,]\d{1,4})?/g, "")
+            .replace(/[|]+/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+
+          if (produs.length >= 2) {
+            current = {
+              produs: produs.slice(0, 140),
+              cant,
+              um,
+              pret,
+              total,
+              lot: lotMatch ? lotMatch[1] : "",
+              prod: prodMatch ? prodMatch[1] : (datesInLine[0] || ""),
+              exp: expMatch ? expMatch[1] : (datesInLine[1] || "")
+            };
+            items.push(current);
+          }
+        }
+      }
+
+      return { furnizor, client, nrFactura, dataFactura, items };
     }
 
     async function processCurrentImage() {
       if (!state.file) return;
       el.scanBtn.disabled = true;
-      el.sendBtn.disabled = true;
-      el.csvBtn.disabled = true;
       try {
-        setStatus("Se pregătește imaginea pentru OCR...");
-        const imgBlob = await enhanceImage(state.file);
-        const { data } = await Tesseract.recognize(imgBlob, "ron", {
-          logger: (m) => {
-            if (m.status === "recognizing text") {
-              setStatus("OCR în curs: " + Math.round(m.progress * 100) + "%");
-            }
+        setStatus("Se rulează OCR (ron) pe factură...");
+        const blob = await enhanceForInvoice(state.file);
+        const { data } = await Tesseract.recognize(blob, "ron", {
+          logger: m => {
+            if (m.status === "recognizing text") setStatus("OCR: " + Math.round(m.progress * 100) + "%");
           }
         });
-
         const text = data.text || "";
         el.rawText.value = text;
         el.rawBox.style.display = "block";
-        applyParsedText(text);
+        applyParsed(text);
       } catch (err) {
         setStatus("Eroare OCR: " + err.message, "err");
       } finally {
@@ -374,109 +403,120 @@
       }
     }
 
-    function applyParsedText(text) {
-      const parsed = parseRomanianReceipt(text, state.file ? state.file.name : "BON");
-      state.firma = parsed.firma;
-      state.rows = parsed.rows;
-      renderTable(state.rows);
-      const ok = state.rows.length > 0;
-      el.sendBtn.disabled = !ok;
-      el.csvBtn.disabled = !ok;
-      setStatus(
-        ok
-          ? "Gata! Rânduri găsite: " + state.rows.length + ". Poți trimite în Sheets."
-          : "Nu s-au găsit rânduri clare de produse automat. Verifică «Text OCR» mai jos și apasă Re-parsează sau Trimite ca notă.",
-        ok ? "ok" : ""
-      );
+    function applyParsed(text) {
+      const p = parseInvoiceText(text);
+      if (p.furnizor) el.furnizor.value = p.furnizor;
+      if (p.client) el.client.value = p.client;
+      if (p.nrFactura) el.nrFactura.value = p.nrFactura;
+      if (p.dataFactura) el.dataFactura.value = p.dataFactura;
+      renderRows(p.items.length ? p.items : [emptyItem()]);
+      setStatus("Extras: " + p.items.length + " produse. Verifică și apasă «Trimite în Sheets».", p.items.length ? "ok" : "");
     }
 
-    function reparseRaw() {
-      applyParsedText(el.rawText.value || "");
+    function reparseFromRaw() { applyParsed(el.rawText.value || ""); }
+
+    function emptyItem() {
+      return { produs: "", cant: "", um: "", pret: "", total: "", lot: "", prod: "", exp: "" };
     }
 
-    async function sendRawAsSingle() {
-      const txt = (el.rawText.value || "").trim();
-      if (!txt) return;
-      state.rows = [{
-        firma: "BON_BRUT",
-        produs: txt.slice(0, 1500),
-        cantitate: "",
-        um: "",
-        pret_unitar: "",
-        valoare_totala: ""
-      }];
-      await sendToSheets();
+    function addEmptyRow() {
+      const rows = readRowsFromTable();
+      rows.push(emptyItem());
+      renderRows(rows);
+    }
+
+    function renderRows(rows) {
+      el.tbody.innerHTML = "";
+      rows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+          `<td><input data-k="produs" value="${esc(r.produs)}"></td>` +
+          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:65px"></td>` +
+          `<td><input data-k="um" value="${esc(r.um)}" style="width:55px"></td>` +
+          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:70px"></td>` +
+          `<td><input data-k="total" value="${esc(r.total)}" style="width:75px"></td>` +
+          `<td><input data-k="lot" value="${esc(r.lot)}" style="width:85px"></td>` +
+          `<td><input data-k="prod" value="${esc(r.prod)}" style="width:88px"></td>` +
+          `<td><input data-k="exp" value="${esc(r.exp)}" style="width:88px"></td>` +
+          `<td><button type="button" class="small" onclick="removeRow(${idx})">✕</button></td>`;
+        el.tbody.appendChild(tr);
+      });
+    }
+
+    function removeRow(idx) {
+      const rows = readRowsFromTable();
+      rows.splice(idx, 1);
+      renderRows(rows.length ? rows : [emptyItem()]);
+    }
+
+    function readRowsFromTable() {
+      return [...el.tbody.querySelectorAll("tr")].map(tr => {
+        const get = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
+        return {
+          produs: get("produs"), cant: get("cant"), um: get("um"),
+          pret: get("pret"), total: get("total"), lot: get("lot"),
+          prod: get("prod"), exp: get("exp")
+        };
+      });
+    }
+
+    function buildPayloadRows() {
+      const meta = {
+        furnizor: el.furnizor.value.trim(),
+        client: el.client.value.trim(),
+        nr_factura: el.nrFactura.value.trim(),
+        data_factura: el.dataFactura.value.trim()
+      };
+      const items = readRowsFromTable().filter(r => r.produs || r.total || r.cant);
+      return (items.length ? items : [emptyItem()]).map(it => ({ ...meta, ...it }));
     }
 
     async function sendToSheets() {
       const url = el.sheetUrl.value.trim();
-      if (!state.rows.length) return;
       if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
         document.getElementById("cfgDetails").open = true;
         return setStatus("Pune mai întâi URL-ul /exec în Setări Sheets.", "err");
       }
-      el.sendBtn.disabled = true;
-      setStatus("Se salvează în Google Sheets...");
+      const rows = buildPayloadRows();
+      setStatus("Se trimite în Google Sheets...");
       try {
         const res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({
-            sheetName: (el.sheetName.value || "Facturi").trim(),
-            rows: state.rows
-          })
+          body: JSON.stringify({ sheetName: (el.sheetName.value || "Facturi").trim(), rows })
         });
         const raw = await res.text();
         let data = {};
         try { data = JSON.parse(raw); } catch (_) {}
         if (!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
-        setStatus("Salvat în Sheets (" + (data.inserted ?? state.rows.length) + " rânduri).", "ok");
+        setStatus("Salvat în Sheets (" + (data.inserted ?? rows.length) + " rânduri).", "ok");
       } catch (err) {
         setStatus("Eroare la trimitere: " + err.message, "err");
-        el.sendBtn.disabled = false;
       }
     }
 
-    function renderTable(rows) {
-      el.tbody.innerHTML = rows.map(r =>
-        "<tr>" +
-          "<td>" + esc(r.firma) + "</td>" +
-          "<td>" + esc(r.produs) + "</td>" +
-          "<td>" + esc(r.cantitate) + "</td>" +
-          "<td>" + esc(r.um) + "</td>" +
-          "<td>" + esc(r.pret_unitar) + "</td>" +
-          "<td>" + esc(r.valoare_totala) + "</td>" +
-        "</tr>"
-      ).join("");
-      el.tbl.style.display = rows.length ? "table" : "none";
-    }
-
     function downloadCSV() {
-      if (!state.rows.length) return;
-      const header = ["Firma","Produs","Cantitate","UM","Pret_Unitar","Valoare_Totala"];
-      const lines = [header.join(",")].concat(
-        state.rows.map(r => [r.firma,r.produs,r.cantitate,r.um,r.pret_unitar,r.valoare_totala]
-          .map(v => '"' + String(v ?? "").replace(/"/g,'""') + '"').join(","))
+      const rows = buildPayloadRows();
+      const cols = ["furnizor","client","nr_factura","data_factura","produs","cant","um","pret","total","lot","prod","exp"];
+      const lines = [cols.join(",")].concat(
+        rows.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(","))
       );
       const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
-      a.download = "bon.csv";
+      a.download = "facturi.csv";
       a.click();
     }
 
     function resetAll() {
       closeCameraModal();
       state.file = null;
-      state.rows = [];
       el.fileInput.value = "";
       el.previewBox.style.display = "none";
       el.rawBox.style.display = "none";
       el.rawText.value = "";
-      el.tbody.innerHTML = "";
-      el.tbl.style.display = "none";
-      el.sendBtn.disabled = true;
-      el.csvBtn.disabled = true;
+      el.furnizor.value = el.client.value = el.nrFactura.value = el.dataFactura.value = "";
+      renderRows([emptyItem()]);
       setStatus("Resetat.");
     }
 
