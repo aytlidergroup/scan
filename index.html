@@ -3,119 +3,77 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Scanare Factură (Gemini) -> Sheets</title>
+  <title>Scanare Factură -> Sheets</title>
   <style>
     :root { --bg: #f1f5f9; --card: #ffffff; --border: #cbd5e1; --primary: #2563eb; --ok: #16a34a; --text: #0f172a; }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Arial, sans-serif; background: var(--bg); color: var(--text); }
     .app { max-width: 1120px; margin: 0 auto; padding: 12px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(15,23,42,.06); }
-    .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
-    h1 { margin: 0; font-size: 18px; }
-    details summary { cursor: pointer; font-size: 13px; color: #475569; font-weight: 700; }
-    .cfg { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-    input {
-      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff;
-    }
-    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 14px; }
+    h1 { margin: 0 0 10px; font-size: 18px; }
+    input { width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 9px; font-size: 13px; background: #fff; }
+    .meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 12px; }
     .meta-grid label { display: block; font-size: 11.5px; font-weight: 700; color: #475569; margin-bottom: 3px; }
-    .hero-btn {
-      width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--primary);
-      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 8px;
-    }
+    .hero-btn { width: 100%; padding: 14px; border: 0; border-radius: 14px; background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
     .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-    button, .file-lbl {
-      border: 0; border-radius: 10px; padding: 10px 13px; font-size: 13.5px; font-weight: 600;
-      cursor: pointer; background: #e2e8f0; color: var(--text); display: inline-flex; align-items: center; justify-content: center;
-    }
-    button.primary { background: var(--primary); color: #fff; flex: 1; }
+    button, .file-lbl { border: 0; border-radius: 10px; padding: 10px 13px; font-size: 13.5px; font-weight: 600; cursor: pointer; background: #e2e8f0; color: var(--text); display: inline-flex; align-items: center; justify-content: center; }
     button.ok { background: var(--ok); color: #fff; flex: 1; }
+    button.primary { background: var(--primary); color: #fff; flex: 1; }
     button.small { padding: 5px 8px; font-size: 12px; }
-    button:disabled { opacity: .45; cursor: not-allowed; }
     input[type="file"] { display: none; }
-
     .thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-    .thumb { position: relative; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+    .thumb { position: relative; width: 88px; height: 88px; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
     .thumb img { width: 100%; height: 100%; object-fit: cover; }
-    .thumb button {
-      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0;
-      border-radius: 999px; font-size: 11px; background: rgba(15,23,42,.8); color: #fff;
-    }
-
+    .thumb button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; padding: 0; border-radius: 999px; background: rgba(15,23,42,.8); color: #fff; }
     .cam-modal { position: fixed; inset: 0; background: #000; z-index: 999; display: none; flex-direction: column; }
     .cam-modal.open { display: flex; }
     .cam-stage { position: relative; flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
     .cam-stage video, .cam-stage img { width: 100%; height: 100%; object-fit: cover; }
-    .cam-frame { position: absolute; inset: 18px 14px; border: 2px solid rgba(255,255,255,.82); border-radius: 14px; pointer-events: none; }
     .cam-bar { background: rgba(15,23,42,.95); padding: 14px 16px 24px; display: flex; gap: 10px; justify-content: center; }
-    .cam-bar button { flex: 1; max-width: 240px; padding: 13px; font-size: 15px; }
-
+    .cam-bar button { flex: 1; max-width: 240px; padding: 13px; }
     .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #f8fafc; border: 1px solid var(--border); font-size: 13px; white-space: pre-wrap; }
     .status.ok { background: #f0fdf4; border-color: #bbf7d0; color: #166534; }
     .status.err { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
-
     .table-wrap { overflow-x: auto; margin-top: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1040px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 1020px; }
     th, td { border: 1px solid var(--border); padding: 5px; }
     th { background: #f8fafc; text-align: left; }
-    td input { padding: 5px 6px; font-size: 12px; border-radius: 6px; }
   </style>
 </head>
 <body>
   <div class="app">
     <div class="card">
-      <div class="top">
-        <h1>Scanare Factură (Gemini AI) -> Sheets</h1>
-        <details id="cfgDetails">
-          <summary>Setări Sheets</summary>
-          <div class="cfg">
-            <input id="sheetUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycbwQV7NOLJPoGbKM7RqIOm-vRdF3cBVFJbeUCkuQZKYHLCeHcojyrwRnbLvdRT0hVRhB/exec" />
-            <input id="sheetName" type="text" value="Facturi" placeholder="Nume foaie" />
-          </div>
-        </details>
-      </div>
-
-      <button type="button" class="hero-btn" onclick="openCameraModal()">Deschide camera pentru factură</button>
+      <h1>Scanare Factură (RO)</h1>
+      <button type="button" class="hero-btn" onclick="openCameraModal()">Deschide camera</button>
 
       <div class="row">
-        <label class="file-lbl" for="fileInput" style="flex:1;">+ Adaugă din galerie</label>
+        <label class="file-lbl" for="fileInput" style="flex:1;">+ Galerie</label>
         <input id="fileInput" type="file" accept="image/*" multiple />
-        <button type="button" id="extractBtn" class="ok" onclick="extractWithGemini()">Analizează cu Gemini</button>
+        <button type="button" id="extractBtn" class="ok" onclick="extractWithGemini()">Analizează</button>
         <button type="button" onclick="addEmptyRow()">+ Rând</button>
         <button type="button" onclick="resetAll()">Reset</button>
       </div>
 
       <div id="thumbs" class="thumbs"></div>
-
-      <div id="status" class="status">Fă poza facturii (poți adăuga mai multe poze pentru facturi lungi), apasă OK, apoi «Analizează cu Gemini».</div>
+      <div id="status" class="status">آماده است. عکس بگیرید و «Analizează» را بزنید.</div>
 
       <div class="meta-grid">
-        <div><label for="furnizor">Furnizor</label><input id="furnizor" type="text" /></div>
-        <div><label for="cifFurnizor">CIF Furnizor</label><input id="cifFurnizor" type="text" /></div>
-        <div><label for="client">Client</label><input id="client" type="text" /></div>
-        <div><label for="cifClient">CIF Client</label><input id="cifClient" type="text" /></div>
-        <div><label for="nrFactura">Număr factură</label><input id="nrFactura" type="text" /></div>
-        <div><label for="dataFactura">Data facturii</label><input id="dataFactura" type="text" /></div>
-        <div><label for="scadentLa">Scadent la (plată)</label><input id="scadentLa" type="text" /></div>
-        <div><label for="moneda">Moneda</label><input id="moneda" type="text" value="RON" /></div>
-        <div><label for="totalFactura">Total factură</label><input id="totalFactura" type="text" /></div>
+        <div><label>Furnizor</label><input id="furnizor" /></div>
+        <div><label>CIF Furnizor</label><input id="cifFurnizor" /></div>
+        <div><label>Client</label><input id="client" /></div>
+        <div><label>CIF Client</label><input id="cifClient" /></div>
+        <div><label>Număr factură</label><input id="nrFactura" /></div>
+        <div><label>Data facturii</label><input id="dataFactura" /></div>
+        <div><label>Scadent la</label><input id="scadentLa" /></div>
+        <div><label>Moneda</label><input id="moneda" value="RON" /></div>
+        <div><label>Total factură</label><input id="totalFactura" /></div>
       </div>
 
       <div class="table-wrap">
         <table id="tbl">
           <thead>
             <tr>
-              <th>Nr.</th>
-              <th>Produs</th>
-              <th>UM</th>
-              <th>Cant</th>
-              <th>Preț</th>
-              <th>Valoare</th>
-              <th>TVA</th>
-              <th>Lot/Serie</th>
-              <th>Prod</th>
-              <th>Exp</th>
-              <th></th>
+              <th>Nr.</th><th>Produs</th><th>UM</th><th>Cant</th><th>Preț</th><th>Valoare</th><th>TVA</th><th>Lot</th><th>Prod</th><th>Exp</th><th></th>
             </tr>
           </thead>
           <tbody></tbody>
@@ -123,8 +81,8 @@
       </div>
 
       <div class="row">
-        <button type="button" id="sendBtn" class="ok" onclick="sendToSheets()">Trimite în Sheets</button>
-        <button type="button" onclick="downloadCSV()">Export CSV</button>
+        <button type="button" class="ok" onclick="sendToSheets()">Trimite în Sheets</button>
+        <button type="button" onclick="downloadCSV()">CSV</button>
       </div>
     </div>
   </div>
@@ -133,7 +91,6 @@
     <div class="cam-stage">
       <video id="camVideo" autoplay playsinline muted></video>
       <img id="camShot" alt="Captură" style="display:none;" />
-      <div id="camFrame" class="cam-frame"></div>
     </div>
     <div class="cam-bar" id="barLive">
       <button type="button" onclick="closeCameraModal()">Închide</button>
@@ -147,13 +104,12 @@
   <canvas id="workCanvas" style="display:none;"></canvas>
 
   <script>
-    const KEY_URL = "ro_gem_url_v1";
-    const KEY_SHEET = "ro_gem_sheet_v1";
-    const state = { stream: null, tempBlob: null, photos: [] };
+    // لینک /exec را یک‌بار اینجا بگذارید تا در هیچ گوشی نیاز به تنظیم نباشد
+    const FIXED_EXEC_URL = "https://script.google.com/macros/s/AKfycbwQV7NOLJPoGbKM7RqIOm-vRdF3cBVFJbeUCkuQZKYHLCeHcojyrwRnbLvdRT0hVRhB/exec";
+    const SHEET_NAME = "Facturi";
 
+    const state = { stream: null, tempBlob: null, photos: [] };
     const el = {
-      sheetUrl: document.getElementById("sheetUrl"),
-      sheetName: document.getElementById("sheetName"),
       thumbs: document.getElementById("thumbs"),
       extractBtn: document.getElementById("extractBtn"),
       furnizor: document.getElementById("furnizor"),
@@ -168,7 +124,6 @@
       camModal: document.getElementById("camModal"),
       camVideo: document.getElementById("camVideo"),
       camShot: document.getElementById("camShot"),
-      camFrame: document.getElementById("camFrame"),
       barLive: document.getElementById("barLive"),
       barConfirm: document.getElementById("barConfirm"),
       fileInput: document.getElementById("fileInput"),
@@ -177,16 +132,7 @@
       tbody: document.querySelector("#tbl tbody")
     };
 
-    (function init() {
-      const u = localStorage.getItem(KEY_URL);
-      const s = localStorage.getItem(KEY_SHEET);
-      if (u) el.sheetUrl.value = u;
-      if (s) el.sheetName.value = s;
-      if (!u) document.getElementById("cfgDetails").open = true;
-      el.sheetUrl.addEventListener("input", () => localStorage.setItem(KEY_URL, el.sheetUrl.value.trim()));
-      el.sheetName.addEventListener("input", () => localStorage.setItem(KEY_SHEET, el.sheetName.value.trim()));
-      renderRows([emptyItem(1)]);
-    })();
+    renderRows([emptyItem(1)]);
 
     function setStatus(msg, type = "") {
       el.status.textContent = msg;
@@ -197,45 +143,34 @@
       state.tempBlob = null;
       el.camShot.style.display = "none";
       el.camVideo.style.display = "block";
-      el.camFrame.style.display = "block";
       el.barLive.style.display = "flex";
       el.barConfirm.style.display = "none";
       el.camModal.classList.add("open");
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        closeCameraModal();
-        el.fileInput.click();
-        return;
-      }
       try {
-        state.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" }, width: { ideal: 2560 }, height: { ideal: 1440 } },
-          audio: false
-        });
+        state.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
         el.camVideo.srcObject = state.stream;
-      } catch (err) {
+      } catch (e) {
         closeCameraModal();
-        setStatus("Camera live indisponibilă (" + err.message + "). Alege din galerie.", "err");
         el.fileInput.click();
       }
     }
 
-    function stopStream() {
+    function closeCameraModal() {
       if (state.stream) { state.stream.getTracks().forEach(t => t.stop()); state.stream = null; }
+      el.camModal.classList.remove("open");
     }
-    function closeCameraModal() { stopStream(); el.camModal.classList.remove("open"); }
 
     function captureShot() {
       const vw = el.camVideo.videoWidth, vh = el.camVideo.videoHeight;
       if (!vw || !vh) return;
       el.workCanvas.width = vw; el.workCanvas.height = vh;
       el.workCanvas.getContext("2d").drawImage(el.camVideo, 0, 0, vw, vh);
-      el.workCanvas.toBlob((blob) => {
-        if (!blob) return;
-        state.tempBlob = blob;
-        el.camShot.src = URL.createObjectURL(blob);
+      el.workCanvas.toBlob(b => {
+        if (!b) return;
+        state.tempBlob = b;
+        el.camShot.src = URL.createObjectURL(b);
         el.camShot.style.display = "block";
         el.camVideo.style.display = "none";
-        el.camFrame.style.display = "none";
         el.barLive.style.display = "none";
         el.barConfirm.style.display = "flex";
       }, "image/jpeg", 0.92);
@@ -245,7 +180,6 @@
       state.tempBlob = null;
       el.camShot.style.display = "none";
       el.camVideo.style.display = "block";
-      el.camFrame.style.display = "block";
       el.barConfirm.style.display = "none";
       el.barLive.style.display = "flex";
     }
@@ -257,31 +191,24 @@
     }
 
     el.fileInput.addEventListener("change", async () => {
-      const files = [...(el.fileInput.files || [])];
-      for (const f of files) await addPhotoBlob(f);
+      for (const f of [...(el.fileInput.files || [])]) await addPhotoBlob(f);
       el.fileInput.value = "";
     });
 
     async function addPhotoBlob(blob) {
-      const compressed = await compressImage(blob, 1800, 0.86);
-      const url = URL.createObjectURL(compressed);
-      state.photos.push({ blob: compressed, url });
-      renderThumbs();
-      setStatus("Poze adăugate: " + state.photos.length + ". Apasă «Analizează cu Gemini».");
-    }
-
-    async function compressImage(blob, maxW, quality) {
       const bmp = await createImageBitmap(blob);
-      const scale = bmp.width > maxW ? maxW / bmp.width : 1;
+      const scale = bmp.width > 1800 ? 1800 / bmp.width : 1;
       el.workCanvas.width = Math.round(bmp.width * scale);
       el.workCanvas.height = Math.round(bmp.height * scale);
       el.workCanvas.getContext("2d").drawImage(bmp, 0, 0, el.workCanvas.width, el.workCanvas.height);
-      return new Promise((res) => el.workCanvas.toBlob(res, "image/jpeg", quality));
+      const compressed = await new Promise(r => el.workCanvas.toBlob(r, "image/jpeg", 0.86));
+      state.photos.push({ blob: compressed, url: URL.createObjectURL(compressed) });
+      renderThumbs();
     }
 
     function renderThumbs() {
       el.thumbs.innerHTML = state.photos.map((p, i) =>
-        `<div class="thumb"><img src="${p.url}" alt="p${i+1}"><button type="button" onclick="removePhoto(${i})">✕</button></div>`
+        `<div class="thumb"><img src="${p.url}"><button type="button" onclick="removePhoto(${i})">✕</button></div>`
       ).join("");
     }
 
@@ -292,41 +219,31 @@
     }
 
     function blobToBase64(blob) {
-      return new Promise((resolve, reject) => {
+      return new Promise((res, rej) => {
         const r = new FileReader();
-        r.onload = () => resolve(String(r.result).split(",")[1] || "");
-        r.onerror = reject;
+        r.onload = () => res(String(r.result).split(",")[1] || "");
+        r.onerror = rej;
         r.readAsDataURL(blob);
       });
     }
 
     async function extractWithGemini() {
-      const url = el.sheetUrl.value.trim();
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
-        document.getElementById("cfgDetails").open = true;
-        return setStatus("Pune mai întâi URL-ul /exec în Setări Sheets.", "err");
+      if (FIXED_EXEC_URL.includes("PUT_YOUR_ID_HERE")) {
+        return setStatus("در کد خط FIXED_EXEC_URL را با لینک /exec خودتان پر کنید.", "err");
       }
-      if (!state.photos.length) {
-        return setStatus("Adaugă cel puțin o poză cu camera sau din galerie.", "err");
-      }
-
+      if (!state.photos.length) return setStatus("ابتدا عکس بگیرید.", "err");
       el.extractBtn.disabled = true;
-      setStatus("Gemini analizează factura...");
+      setStatus("در حال تحلیل با Gemini...");
       try {
         const images = [];
-        for (const p of state.photos) {
-          images.push({ mimeType: "image/jpeg", base64: await blobToBase64(p.blob) });
-        }
-
-        const res = await fetch(url, {
+        for (const p of state.photos) images.push({ mimeType: "image/jpeg", base64: await blobToBase64(p.blob) });
+        const res = await fetch(FIXED_EXEC_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
           body: JSON.stringify({ action: "extract", images })
         });
-        const raw = await res.text();
-        const data = JSON.parse(raw);
-        if (!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
-
+        const data = JSON.parse(await res.text());
+        if (!res.ok || data.ok === false) throw new Error(data.error || "HTTP " + res.status);
         const inv = data.invoice || {};
         el.furnizor.value = inv.furnizor || "";
         el.cifFurnizor.value = inv.cif_furnizor || "";
@@ -337,26 +254,15 @@
         el.scadentLa.value = inv.scadent_la || "";
         el.moneda.value = inv.moneda || "RON";
         el.totalFactura.value = inv.total_factura || "";
-
-        const items = Array.isArray(inv.items) && inv.items.length
-          ? inv.items.map((it, idx) => ({
-              nr_crt: it.nr_crt || String(idx + 1),
-              produs: it.produs || "",
-              um: it.um || "",
-              cant: it.cant || "",
-              pret: it.pret || "",
-              valoare: it.valoare || "",
-              tva: it.tva || "",
-              lot: it.lot || "",
-              prod: it.prod || "",
-              exp: it.exp || ""
-            }))
-          : [emptyItem(1)];
-
-        renderRows(items);
-        setStatus("Extrase " + items.length + " produse cu Gemini. Verifică și apasă «Trimite în Sheets».", "ok");
-      } catch (err) {
-        setStatus("Eroare Gemini: " + err.message, "err");
+        const items = (inv.items || []).map((it, i) => ({
+          nr_crt: it.nr_crt || String(i + 1), produs: it.produs || "", um: it.um || "",
+          cant: it.cant || "", pret: it.pret || "", valoare: it.valoare || "",
+          tva: it.tva || "", lot: it.lot || "", prod: it.prod || "", exp: it.exp || ""
+        }));
+        renderRows(items.length ? items : [emptyItem(1)]);
+        setStatus("انجام شد (" + items.length + " قلم).", "ok");
+      } catch (e) {
+        setStatus("خطا: " + e.message, "err");
       } finally {
         el.extractBtn.disabled = false;
       }
@@ -365,94 +271,72 @@
     function emptyItem(nr) {
       return { nr_crt: String(nr || ""), produs: "", um: "", cant: "", pret: "", valoare: "", tva: "", lot: "", prod: "", exp: "" };
     }
-
-    function addEmptyRow() {
-      const rows = readRowsFromTable();
-      rows.push(emptyItem(rows.length + 1));
-      renderRows(rows);
-    }
+    function addEmptyRow() { const r = readRows(); r.push(emptyItem(r.length + 1)); renderRows(r); }
+    function removeRow(i) { const r = readRows(); r.splice(i, 1); renderRows(r.length ? r : [emptyItem(1)]); }
 
     function renderRows(rows) {
       el.tbody.innerHTML = "";
-      rows.forEach((r, idx) => {
+      rows.forEach((r, i) => {
         const tr = document.createElement("tr");
         tr.innerHTML =
-          `<td><input data-k="nr_crt" value="${esc(r.nr_crt)}" style="width:48px"></td>` +
+          `<td><input data-k="nr_crt" value="${esc(r.nr_crt)}" style="width:46px"></td>` +
           `<td><input data-k="produs" value="${esc(r.produs)}"></td>` +
-          `<td><input data-k="um" value="${esc(r.um)}" style="width:58px"></td>` +
-          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:72px"></td>` +
-          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:76px"></td>` +
-          `<td><input data-k="valoare" value="${esc(r.valoare)}" style="width:82px"></td>` +
-          `<td><input data-k="tva" value="${esc(r.tva)}" style="width:72px"></td>` +
-          `<td><input data-k="lot" value="${esc(r.lot)}" style="width:86px"></td>` +
-          `<td><input data-k="prod" value="${esc(r.prod)}" style="width:90px"></td>` +
-          `<td><input data-k="exp" value="${esc(r.exp)}" style="width:90px"></td>` +
-          `<td><button type="button" class="small" onclick="removeRow(${idx})">✕</button></td>`;
+          `<td><input data-k="um" value="${esc(r.um)}" style="width:56px"></td>` +
+          `<td><input data-k="cant" value="${esc(r.cant)}" style="width:70px"></td>` +
+          `<td><input data-k="pret" value="${esc(r.pret)}" style="width:74px"></td>` +
+          `<td><input data-k="valoare" value="${esc(r.valoare)}" style="width:80px"></td>` +
+          `<td><input data-k="tva" value="${esc(r.tva)}" style="width:70px"></td>` +
+          `<td><input data-k="lot" value="${esc(r.lot)}" style="width:82px"></td>` +
+          `<td><input data-k="prod" value="${esc(r.prod)}" style="width:86px"></td>` +
+          `<td><input data-k="exp" value="${esc(r.exp)}" style="width:86px"></td>` +
+          `<td><button type="button" class="small" onclick="removeRow(${i})">✕</button></td>`;
         el.tbody.appendChild(tr);
       });
     }
 
-    function removeRow(idx) {
-      const rows = readRowsFromTable();
-      rows.splice(idx, 1);
-      renderRows(rows.length ? rows : [emptyItem(1)]);
-    }
-
-    function readRowsFromTable() {
+    function readRows() {
       return [...el.tbody.querySelectorAll("tr")].map(tr => {
         const g = k => tr.querySelector(`[data-k="${k}"]`).value.trim();
         return { nr_crt: g("nr_crt"), produs: g("produs"), um: g("um"), cant: g("cant"), pret: g("pret"), valoare: g("valoare"), tva: g("tva"), lot: g("lot"), prod: g("prod"), exp: g("exp") };
       });
     }
 
-    function buildPayloadRows() {
+    function buildPayload() {
       const meta = {
-        furnizor: el.furnizor.value.trim(),
-        cif_furnizor: el.cifFurnizor.value.trim(),
-        client: el.client.value.trim(),
-        cif_client: el.cifClient.value.trim(),
-        nr_factura: el.nrFactura.value.trim(),
-        data_factura: el.dataFactura.value.trim(),
-        scadent_la: el.scadentLa.value.trim(),
-        moneda: (el.moneda.value || "RON").trim(),
+        furnizor: el.furnizor.value.trim(), cif_furnizor: el.cifFurnizor.value.trim(),
+        client: el.client.value.trim(), cif_client: el.cifClient.value.trim(),
+        nr_factura: el.nrFactura.value.trim(), data_factura: el.dataFactura.value.trim(),
+        scadent_la: el.scadentLa.value.trim(), moneda: (el.moneda.value || "RON").trim(),
         total_factura: el.totalFactura.value.trim()
       };
-      const items = readRowsFromTable().filter(r => r.produs || r.valoare || r.cant);
+      const items = readRows().filter(r => r.produs || r.valoare || r.cant);
       return (items.length ? items : [emptyItem(1)]).map(it => ({ ...meta, ...it }));
     }
 
     async function sendToSheets() {
-      const url = el.sheetUrl.value.trim();
-      if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/i.test(url)) {
-        document.getElementById("cfgDetails").open = true;
-        return setStatus("Pune mai întâi URL-ul /exec în Setări Sheets.", "err");
-      }
-      const rows = buildPayloadRows();
-      setStatus("Se salvează în Google Sheets...");
+      const rows = buildPayload();
+      setStatus("در حال ذخیره در Sheets...");
       try {
-        const res = await fetch(url, {
+        const res = await fetch(FIXED_EXEC_URL, {
           method: "POST",
           headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "save", sheetName: (el.sheetName.value || "Facturi").trim(), rows })
+          body: JSON.stringify({ action: "save", sheetName: SHEET_NAME, rows })
         });
         const data = JSON.parse(await res.text());
-        if (!res.ok || data.ok === false) throw new Error(data.error || ("HTTP " + res.status));
-        setStatus("Salvat în Sheets (" + (data.inserted ?? rows.length) + " rânduri).", "ok");
-      } catch (err) {
-        setStatus("Eroare la salvare: " + err.message, "err");
+        if (!res.ok || data.ok === false) throw new Error(data.error || "HTTP " + res.status);
+        setStatus("ذخیره شد (" + (data.inserted ?? rows.length) + " ردیف).", "ok");
+      } catch (e) {
+        setStatus("خطا: " + e.message, "err");
       }
     }
 
     function downloadCSV() {
-      const rows = buildPayloadRows();
+      const rows = buildPayload();
       const cols = ["furnizor","cif_furnizor","client","cif_client","nr_factura","data_factura","scadent_la","moneda","nr_crt","produs","um","cant","pret","valoare","tva","total_factura","lot","prod","exp"];
-      const lines = [cols.join(",")].concat(
-        rows.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(","))
-      );
-      const blob = new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const lines = [cols.join(",")].concat(rows.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g, '""') + '"').join(",")));
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "facturi_gemini.csv";
+      a.href = URL.createObjectURL(new Blob(["\uFEFF" + lines.join("\n")], { type: "text/csv;charset=utf-8;" }));
+      a.download = "facturi.csv";
       a.click();
     }
 
@@ -464,7 +348,7 @@
       ["furnizor","cifFurnizor","client","cifClient","nrFactura","dataFactura","scadentLa","totalFactura"].forEach(k => el[k].value = "");
       el.moneda.value = "RON";
       renderRows([emptyItem(1)]);
-      setStatus("Resetat.");
+      setStatus("ریست شد.");
     }
 
     function esc(s) {
